@@ -1,0 +1,28 @@
+# Optional: run the app in containers (`docker compose up --build`, then http://localhost:8080).
+# Do NOT run this at the same time as python3 start.py — both would use the same Telegram bot and database.
+services:
+  backend:
+    build: ./backend
+    container_name: alphaneuron-backend
+    ports:
+      - "8000:8000"
+    # Your keys (Kite, Telegram, NaraRouter ...). Optional so compose still starts without the file.
+    env_file:
+      - path: ./backend/.env
+        required: false
+    volumes:
+      - ./backend/data:/app/data      # database, tradebooks, backups
+      - ./backend/logs:/app/logs      # so python3 start.py logs keeps working
+    environment:
+      TZ: Asia/Kolkata
+      CORS_ORIGINS: "http://localhost:8080,http://localhost:5173"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: alphaneuron-frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    restart: unless-stopped

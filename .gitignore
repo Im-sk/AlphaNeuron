@@ -1,0 +1,88 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+ENV/
+.Python
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node / frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+
+# Data / DB — this repo is used **local-only** with history; SQLite data lives in
+# backend/data/ and is tracked on purpose. Ignore WAL sidecars (regenerate locally;
+# before a commit, stop the app and run: sqlite3 backend/data/portfolio.db "PRAGMA wal_checkpoint(TRUNCATE);"
+# so the main .db file holds the latest pages).
+*.db-wal
+*.db-shm
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Editor / OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+.idea/
+*.swp
+*.swo
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# DB snapshots made by python3 start.py restart --backup
+backend/data/backups/
+
+# Zerodha Console tradebooks (personal trade data) — drop folder for ./tools/import_tradebook.sh
+backend/data/tradebooks/
+# Uploaded Console Tax P&L statements (personal tax data)
+backend/data/tax_statements/
+tradebook-*.csv
+
+# Runtime state written by the app (dedupe keys, scanner baseline, backfill progress)
+backend/data/telegram_state.json
+backend/data/ohlcv_backfill_state.json
+
+# Stray empty file created by tools run from backend/ with a relative sqlite path
+backend/portfolio.db
+backend/data/portfolio.db
+backend/data/nse_holidays.json
+
+# Other agent's project copy (reference only, 2 GB, own DB + .env) — never commit
+ext_agent_work_done/
+backend/logs/
+backend/data/job_health.json
+
+# Saved test data (large, can be re-made); only its README and scripts are committed
+training_data/data/
+
+# UI test screenshots, reports and browser profiles
+ui_tests/output/
+
+# process id of the running app (start.py)
+.app.pid
+
+# start.py: help report, and packages moved aside during setup --fresh
+alphaneuron_report.txt
+backend/.venv.old/
+frontend/node_modules.old/

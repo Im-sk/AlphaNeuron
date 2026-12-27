@@ -1,0 +1,9 @@
+# AlphaNeuron backend — test / dev tools (on top of the runtime requirements)
+# Install:  .venv/bin/pip install -r requirements-dev.txt
+# Run tests: PYTHONPATH=. .venv/bin/python -m pytest -q
+
+-r requirements.txt
+iniconfig==2.3.1
+pluggy==1.7.0
+pyflakes==4.1.0
+pytest==9.2.0

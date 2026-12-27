@@ -1,0 +1,53 @@
+---
+description: Always ask the user what they want before doing anything — and before any change, list every file that would be touched and wait for approval.
+alwaysApply: false
+---
+# Ask Before Execute
+
+Before writing to any file, creating any document, running any command, or making any change — ask the user what they want.
+
+## Required check before any action
+
+Ask: "Do you want me to document this, implement it, or just discuss it?"
+
+Do not assume documentation is wanted just because a design was discussed.
+Do not assume code is wanted just because a problem was described.
+Do not assume anything — ask first, then act on the confirmed answer.
+
+## Proposed change set (mandatory before any modifying work)
+
+**Super important:** After the user chooses implement/document (or any path that will alter the repo or system), and **before** applying edits or running state-changing commands, you must:
+
+1. **List every file** that will be created, modified, or deleted — use **full workspace-relative paths** (for example `wiki/AI_ARCHITECTURE.md`, not only "the wiki").
+2. For each path, state the **action** (`create` / `edit` / `delete`) and **one line** on what will change (purpose of the edit, not a full diff).
+3. **Wait for explicit approval** from the user to proceed with exactly that set. If the scope grows (new files, refactors), stop and send an **updated** list before continuing.
+
+If the user has not yet chosen document vs implement vs discuss, do this **after** they confirm intent and **before** first write/command.
+
+## What counts as an action that requires asking first
+
+- Writing or editing any file (`.md`, `.py`, `.tsx`, `.ts`, any file)
+- Running shell commands that modify state
+- Creating new files or directories
+- Updating wiki documentation
+
+## What does NOT require asking first
+
+- Reading files to understand context
+- Searching the codebase
+- Answering questions or giving advice
+- Explaining trade-offs or options
+
+## Example
+
+User: "I think we should add signal snapshots to the database."
+
+❌ Wrong: Immediately write to `models.py` or update `EXECUTION_PLAN.md`.
+
+✅ Right: "Got it. Do you want me to implement that now, document the plan for it, or just discuss the approach?"
+
+After they say "implement":
+
+✅ Right: "**Proposed changes:** (1) `backend/app/models.py` — edit: add `signal_snapshots` model; (2) `wiki/EXECUTION_PLAN.md` — edit: note Phase 1 snapshot task. Proceed with only these?"
+
+❌ Wrong: Start editing without that list and without their OK.

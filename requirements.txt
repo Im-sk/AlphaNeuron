@@ -1,0 +1,21 @@
+# AlphaNeuron — Python requirements (the backend is the only Python part).
+# Easiest: run python3 start.py setup from this folder (creates backend/.venv, installs everything, prepares .env).
+# This file just points at the pinned backend list so `pip install -r requirements.txt` also works from here.
+# Frontend (Node) dependencies live in frontend/package.json + package-lock.json (installed by python3 start.py via npm ci).
+#
+# Versions this app runs with. start.py reads the two "needs-" lines below (change them here):
+# it asks before installing with Homebrew, and rebuilds the app's packages on the Python named here.
+# Python: exactly this version. Node: this major version or newer.
+# needs-python: 3.14
+# needs-node: 25
+#
+# Other programs. Python packages are in backend/requirements.txt, screen packages in
+# frontend/package.json + package-lock.json.
+# Come with macOS or its Command Line Tools; start.py warns if one is missing:
+# needs-tools: sqlite3 git lsof find rsync zip
+# Homebrew: used to install Python and Node.
+# Optional, only for these features:
+#   LM Studio      in-app AI on this Mac (address and model: LMSTUDIO_* in backend/.env)
+#   OmniRoute      only if it is chosen as the AI provider in backend/.env
+#   Google Chrome  only for the screen tests in ui_tests/
+-r backend/requirements.txt

@@ -1,0 +1,110 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "AlphaNeuron: Start app",
+      "group": { "kind": "build", "isDefault": true },
+      "type": "shell",
+      "command": "python3 \"${workspaceFolder}/start.py\"",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "group": "alphaneuron"
+      }
+    },
+    {
+      "label": "AlphaNeuron: Stop app",
+      "type": "shell",
+      "command": "python3 \"${workspaceFolder}/start.py\" stop",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "AlphaNeuron: Start backend",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload",
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "group": "alphaneuron"
+      }
+    },
+    {
+      "label": "AlphaNeuron: Start frontend",
+      "type": "npm",
+      "script": "dev",
+      "path": "frontend",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "group": "alphaneuron"
+      }
+    },
+    {
+      "label": "AlphaNeuron: Build frontend",
+      "type": "npm",
+      "script": "build",
+      "path": "frontend",
+      "problemMatcher": []
+    },
+    {
+      "label": "AlphaNeuron: Test backend",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/.venv/bin/python -m pytest tests",
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "AlphaNeuron: Restart backend (safe)",
+      "type": "shell",
+      "command": "python3 \"${workspaceFolder}/start.py\" restart",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "AlphaNeuron: Prune backups + DB copy",
+      "type": "shell",
+      "command": "bash \"${workspaceFolder}/tools/backup_and_cleanup.sh\"",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "AlphaNeuron: Verify protected files",
+      "type": "shell",
+      "command": "bash \"${workspaceFolder}/tools/protect_files.sh\" verify",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "AlphaNeuron: Pack for another Mac",
+      "type": "shell",
+      "command": "python3 \"${workspaceFolder}/start.py\" pack",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

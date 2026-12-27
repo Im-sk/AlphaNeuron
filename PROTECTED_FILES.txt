@@ -1,0 +1,83 @@
+# AlphaNeuron — protected-files registry (read by ./tools/protect_files.sh)
+#
+# Format:  CLASS | pattern | why it matters
+#   CRITICAL    irreplaceable or secret; NEVER delete (not in git, or the only copy)
+#   IMPORTANT   source / docs / config; deleting loses work (restorable only from git or a backup)
+#   DISPOSABLE  regenerable or auto-pruned; safe to delete
+#
+# Patterns are paths relative to the project root.
+#   trailing "/"  = that directory and everything under it
+#   * and **      = shell-style wildcards   (e.g. **/__pycache__/)
+# Precedence when several lines match: CRITICAL > DISPOSABLE > IMPORTANT, so a specific DISPOSABLE rule
+# (e.g. __pycache__ inside backend/app/) overrides a broad IMPORTANT folder, but never a CRITICAL one.
+# Add "(optional)" to a reason if the path may not exist yet (verify then won't flag it).
+# Deleting a folder that CONTAINS a protected path is refused too.
+#
+# Usage:  ./tools/protect_files.sh list | check <path> | verify | rm <path>
+# Add a line here whenever you create something that must not be lost.
+
+# ── CRITICAL ────────────────────────────────────────────────────────────────
+CRITICAL|backend/data/portfolio.db|Live database: holdings, 3.6k trades, NAV history, caches, snapshots
+CRITICAL|backend/data/backups/weekly/|The one restore copy of portfolio.db (refreshed every evening by tools/backup_and_cleanup.sh)
+CRITICAL|backend/data/tradebooks/|Your broker tradebook CSVs — source for NAV/FIFO rebuild; personal, not in git
+CRITICAL|backend/data/tax_statements/|Tax P&L statements used to verify FIFO; personal, not in git (optional)
+CRITICAL|backend/.env|API keys / broker + Telegram secrets; not in git, cannot be regenerated
+CRITICAL|.git/|Commit history and restore points (kept to 3 commits by tools/backup_and_cleanup.sh)
+
+# ── IMPORTANT ───────────────────────────────────────────────────────────────
+IMPORTANT|backend/app/|Backend application code (API, services, models)
+IMPORTANT|backend/scripts/|Backtests and the tradebook rebuild script
+IMPORTANT|backend/tests/|Backend test suite
+IMPORTANT|ui_tests/|Screen walk-through test scripts, reused for UI checks
+DISPOSABLE|ui_tests/output/|Screenshots, reports and browser profiles of the UI tests
+IMPORTANT|backend/requirements.txt|Pinned backend dependencies
+IMPORTANT|backend/requirements-dev.txt|Pinned dev/test dependencies
+IMPORTANT|backend/pyproject.toml|Backend tooling config
+IMPORTANT|backend/data/schema.sql|Tracked DB structure snapshot — lets you diff/restore table layout when rolling back code
+IMPORTANT|backend/data/telegram_state.json|Telegram digest de-dup state (losing it re-sends alerts)
+IMPORTANT|backend/data/ohlcv_backfill_state.json|OHLCV backfill progress (losing it restarts the backfill)
+IMPORTANT|backend/data/nse_holidays.json|NSE trading-holiday calendar
+IMPORTANT|backend/data/backtest_institutional_report.json|Saved backtest results
+IMPORTANT|frontend/src/|Frontend source (includes your own un-committed UI work, e.g. ProfileMenu.tsx)
+IMPORTANT|frontend/public/|Static assets
+IMPORTANT|frontend/index.html|Frontend entry
+IMPORTANT|frontend/package.json|Frontend dependencies
+IMPORTANT|frontend/package-lock.json|Locked frontend versions
+IMPORTANT|frontend/*.config.js|Tailwind / PostCSS config
+IMPORTANT|frontend/tsconfig*.json|TypeScript config
+IMPORTANT|frontend/vite.config.*|Vite config
+IMPORTANT|frontend/Dockerfile|Frontend container build
+IMPORTANT|frontend/nginx.conf|Frontend nginx config
+IMPORTANT|wiki/|Project documentation and next-steps handoff
+IMPORTANT|.cursor/|Editor rules and skills
+IMPORTANT|.vscode/|VS Code tasks (start/restart/test), debug config and interpreter settings — lets the project run from VS Code
+IMPORTANT|.claude/|Claude Code agents (scanner-validator)
+IMPORTANT|ext_agent_work_done/|Other agent's full project copy (2.1 GB, has its own DB + .env); reference only — do not run its backend (same Telegram bot). Delete only after you confirm (optional)
+IMPORTANT|start.py|The one file you run: checks, installs, starts, stops and packs the app
+IMPORTANT|tools/|Helpers that run by themselves: database copy and cleanup, file protection, database layout, tradebook import
+IMPORTANT|README.md|Project readme
+IMPORTANT|SETUP.md|Setup guide
+IMPORTANT|requirements.txt|Root requirements
+IMPORTANT|docker-compose.yml|Container setup
+IMPORTANT|backend/Dockerfile|Backend container build
+IMPORTANT|backend/.dockerignore|Keeps secrets/data out of the backend image
+IMPORTANT|frontend/.dockerignore|Keeps node_modules out of the frontend image
+IMPORTANT|.gitignore|Git ignore rules
+IMPORTANT|PROTECTED_FILES.txt|This registry
+
+# ── DISPOSABLE ──────────────────────────────────────────────────────────────
+DISPOSABLE|backend/.venv.old/|Packages moved aside during setup --fresh (optional)
+DISPOSABLE|frontend/node_modules.old/|Packages moved aside during setup --fresh (optional)
+DISPOSABLE|alphaneuron_report.txt|Help report from start.py report (optional)
+DISPOSABLE|backend/.venv/|Python virtualenv — rebuilt by python3 start.py setup
+DISPOSABLE|frontend/node_modules/|npm packages — rebuilt by npm install
+DISPOSABLE|frontend/dist/|Frontend build output — rebuilt by npm run build
+DISPOSABLE|frontend/*.tsbuildinfo|TypeScript incremental cache
+DISPOSABLE|**/__pycache__/|Python bytecode cache
+DISPOSABLE|backend/data/job_health.json|Scheduler job last-run record (rebuilt as jobs run)
+DISPOSABLE|backend/logs/|Rotating app log (5 MB x 3, auto-rotated) — safe to delete; recreated on start
+DISPOSABLE|backend/.pytest_cache/|Pytest cache
+DISPOSABLE|**/.DS_Store|macOS folder metadata
+DISPOSABLE|backend/data/backups/portfolio_*.db|Pre-change DB copies (app-made, manual, tradebook-update; newest 1 of each kind kept)
+DISPOSABLE|backend/data/portfolio.db-wal|SQLite write-ahead sidecar
+DISPOSABLE|backend/data/portfolio.db-shm|SQLite shared-memory sidecar

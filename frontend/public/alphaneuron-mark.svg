@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56">
+  <defs>
+    <marker
+      id="a"
+      markerWidth="5.5"
+      markerHeight="5.5"
+      refX="4.2"
+      refY="2.75"
+      orient="auto"
+      markerUnits="userSpaceOnUse"
+    >
+      <path d="M0,0 L5.5,2.75 L0,5.5 z" fill="#16a34a" />
+    </marker>
+  </defs>
+  <path
+    d="M 10.5 41
+       C 5.5 20, 9.5 4.5, 24.5 3.5
+       C 36.5 2.8, 45.5 8.2, 46.5 19.5
+       C 47.4 28.2, 40.5 33.4, 32.5 33.5"
+    fill="none"
+    stroke="#262626"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <line
+    x1="32.2"
+    y1="33.2"
+    x2="50.2"
+    y2="3.2"
+    stroke="#16a34a"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    marker-end="url(#a)"
+  />
+</svg>

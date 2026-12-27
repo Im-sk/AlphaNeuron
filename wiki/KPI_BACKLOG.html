@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>AlphaNeuron — Backlog (as of 2026-12-26)</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #131722;
+    --panel-2: #191f2e;
+    --glass: rgba(19, 23, 34, 0.78);
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --text: #eef1f7;
+    --dim: #9aa3b5;
+    --acc: #3b82f6;
+    --acc-soft: rgba(59, 130, 246, 0.14);
+    --now: #34d399;
+    --now-soft: rgba(52, 211, 153, 0.14);
+    --soon: #60a5fa;
+    --soon-soft: rgba(96, 165, 250, 0.14);
+    --later: #94a3b8;
+    --later-soft: rgba(148, 163, 184, 0.13);
+    --you: #fbbf24;
+    --you-soft: rgba(251, 191, 36, 0.14);
+    --park: #6b7280;
+    --park-soft: rgba(107, 114, 128, 0.14);
+    --ai: #c084fc;
+    --ai-soft: rgba(192, 132, 252, 0.14);
+    --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 8px 24px rgba(0,0,0,0.28);
+  }
+  [data-theme="light"] {
+    --bg: #f4f5f7;
+    --panel: #ffffff;
+    --panel-2: #f8f9fc;
+    --glass: rgba(255, 255, 255, 0.84);
+    --line: rgba(15, 23, 42, 0.09);
+    --line-strong: rgba(15, 23, 42, 0.17);
+    --text: #111827;
+    --dim: #5b6479;
+    --acc: #0071e3;
+    --acc-soft: rgba(0, 113, 227, 0.10);
+    --now: #059669;
+    --now-soft: rgba(5, 150, 105, 0.11);
+    --soon: #0071e3;
+    --soon-soft: rgba(0, 113, 227, 0.10);
+    --later: #64748b;
+    --later-soft: rgba(100, 116, 139, 0.10);
+    --you: #b45309;
+    --you-soft: rgba(217, 119, 6, 0.12);
+    --park: #6b7280;
+    --park-soft: rgba(107, 114, 128, 0.10);
+    --ai: #7c3aed;
+    --ai-soft: rgba(124, 58, 237, 0.10);
+    --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 6px 20px rgba(0,0,0,0.04);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.88em;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+
+  main { max-width: 1220px; margin: 0 auto; padding: 28px 20px 88px; }
+
+  /* ── Header ── */
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  h1 {
+    font-size: 26px;
+    letter-spacing: -0.025em;
+    margin: 0 0 6px;
+    line-height: 1.2;
+  }
+  .sub { color: var(--dim); margin: 0; max-width: 720px; font-size: 13.5px; }
+  .hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .seg {
+    display: inline-flex;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--dim);
+    font: 500 12px/1 inherit;
+    padding: 7px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 150ms, color 150ms;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button.on {
+    background: var(--acc);
+    color: #fff;
+    font-weight: 600;
+  }
+  .theme-btn {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 7px 13px;
+    font: 500 12px/1 inherit;
+    cursor: pointer;
+    transition: border-color 150ms, background 150ms;
+  }
+  .theme-btn:hover { border-color: var(--line-strong); background: var(--panel-2); }
+
+  /* ── Clickable KPI Stat Strip & Priority Ribbon ── */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+    gap: 10px;
+    margin: 16px 0 12px;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+    box-shadow: var(--shadow);
+    transition: transform 140ms, border-color 140ms, background 140ms;
+  }
+  .stat:hover { transform: translateY(-1px); border-color: var(--line-strong); }
+  .stat.active { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc-soft); }
+  .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .stat b { font-size: 24px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .stat span { display: block; color: var(--dim); font-size: 12px; margin-top: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  .ribbon-wrap { margin: 0 0 18px; }
+  .ribbon {
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    gap: 2px;
+    background: var(--panel);
+    padding: 1px;
+    border: 1px solid var(--line);
+  }
+  .ribbon-seg { height: 100%; border-radius: 999px; transition: opacity 150ms; cursor: pointer; }
+  .ribbon-seg:hover { opacity: 0.8; }
+  .ribbon-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 7px;
+    font-size: 11.5px;
+    color: var(--dim);
+  }
+  .ribbon-legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+  /* ── Guardrails Banner ── */
+  .guardrail {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--you);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin: 12px 0 26px;
+    box-shadow: var(--shadow);
+  }
+  .guardrail-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--you);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  /* ── Section Headings ── */
+  .sec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 30px 0 10px;
+  }
+  h2 {
+    font-size: 17px;
+    letter-spacing: -0.015em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .count-badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--dim);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 9px;
+  }
+  .grp-desc { color: var(--dim); margin: 2px 0 12px; font-size: 13px; }
+
+  /* ── Do Next Roadmap Grid ── */
+  .order-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .step-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    gap: 11px;
+    align-items: flex-start;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: border-color 150ms, transform 150ms;
+  }
+  .step-card:hover { border-color: var(--acc); transform: translateY(-1px); }
+  .step-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--acc-soft);
+    color: var(--acc);
+    font-weight: 700;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .step-body { min-width: 0; flex: 1; }
+  .step-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
+  .step-title { font-weight: 600; font-size: 13.5px; }
+  .step-why { color: var(--dim); font-size: 12.5px; line-height: 1.45; }
+
+  /* ── Sticky Frosted Filter Bar ── */
+  .bar-wrap {
+    position: sticky;
+    top: 10px;
+    z-index: 20;
+    margin: 22px 0 14px;
+    background: var(--glass);
+    backdrop-filter: blur(14px) saturate(1.6);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bar-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .search-box {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 13px;
+    min-width: 210px;
+    flex: 1 1 210px;
+    max-width: 300px;
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+  .search-box:focus { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
+  .sep { width: 1px; height: 18px; background: var(--line-strong); margin: 0 3px; }
+  .chip {
+    cursor: pointer;
+    user-select: none;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--dim);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font: 500 12px/1.2 inherit;
+    transition: background 140ms, color 140ms, border-color 140ms;
+  }
+  .chip:hover { color: var(--text); border-color: var(--line-strong); }
+  .chip.on { background: var(--acc); color: #fff; border-color: var(--acc); font-weight: 600; }
+  .bar-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--dim);
+    flex-wrap: wrap;
+  }
+  .reset-link {
+    border: 0;
+    background: transparent;
+    color: var(--acc);
+    font: 600 12px/1 inherit;
+    cursor: pointer;
+    padding: 2px 4px;
+  }
+  .reset-link:hover { text-decoration: underline; }
+
+  /* ── Quick Jump Category Pills ── */
+  .jump-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .jump-pill {
+    text-decoration: none;
+    font-size: 12px;
+    color: var(--dim);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 11px;
+    transition: color 140ms, border-color 140ms;
+  }
+  .jump-pill:hover { color: var(--text); border-color: var(--line-strong); }
+
+  /* ── Group Sections & 2-Column Card Grid ── */
+  .group-block { margin-bottom: 26px; }
+  .group-toggle {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    padding: 6px 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .group-toggle:hover h2 { color: var(--acc); }
+  .chev { color: var(--dim); font-size: 12px; transition: transform 160ms; }
+  .group-block.collapsed .chev { transform: rotate(-90deg); }
+  .group-block.collapsed .cards-grid,
+  .group-block.collapsed .grp-desc { display: none; }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 520px) {
+    .cards-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── Priority Board (Kanban) View ── */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+  .board-col {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .board-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .board-head-left { display: inline-flex; align-items: center; gap: 7px; }
+
+  /* ── Backlog Item Cards ── */
+  .item {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 3.5px solid var(--later);
+    border-radius: 13px;
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: var(--shadow);
+    transition: border-color 150ms, transform 150ms, box-shadow 200ms;
+  }
+  .item:hover { border-color: var(--line-strong); }
+  .item.rec-now { border-left-color: var(--now); }
+  .item.rec-soon { border-left-color: var(--soon); }
+  .item.rec-you { border-left-color: var(--you); }
+  .item.rec-later { border-left-color: var(--later); }
+  .item.rec-park { border-left-color: var(--park); opacity: 0.78; }
+  .item.done { border-left-color: var(--ok, #2e9e6b); opacity: 0.62; }
+  .item.done .item-title span:not(.id) { text-decoration: line-through; }
+  .done-tick { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); cursor: pointer; user-select: none; white-space: nowrap; }
+  .done-tick input { width: 16px; height: 16px; accent-color: #2e9e6b; cursor: pointer; }
+  .item.done .done-tick { color: #2e9e6b; font-weight: 600; }
+  .item.flash {
+    box-shadow: 0 0 0 2.5px var(--acc), var(--shadow);
+    transform: translateY(-2px);
+  }
+
+  .item-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .item-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+  .id {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--dim);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    padding: 1px 6px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .pills { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .pill {
+    font-size: 11px;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .pill.now { color: var(--now); background: var(--now-soft); }
+  .pill.soon { color: var(--soon); background: var(--soon-soft); }
+  .pill.later { color: var(--later); background: var(--later-soft); }
+  .pill.you { color: var(--you); background: var(--you-soft); }
+  .pill.park { color: var(--park); background: var(--park-soft); }
+  .pill.ai { color: var(--ai); background: var(--ai-soft); }
+  .pill.neutral { color: var(--dim); background: var(--panel-2); border: 1px solid var(--line); font-weight: 500; }
+
+  .item-desc { font-size: 13px; color: var(--text); opacity: 0.92; line-height: 1.5; }
+  .next {
+    font-size: 12.5px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 7px 10px;
+    line-height: 1.45;
+  }
+  .next b { color: var(--acc); font-weight: 600; }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--dim);
+    font-size: 11.5px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+  }
+  .meta-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .later-btn {
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--dim);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font: 500 11px/1.2 inherit;
+    cursor: pointer;
+    transition: color 140ms, border-color 140ms, background 140ms;
+    white-space: nowrap;
+  }
+  .later-btn:hover { color: var(--text); border-color: var(--line-strong); }
+  .later-btn.saved {
+    color: var(--you);
+    background: var(--you-soft);
+    border-color: transparent;
+    font-weight: 600;
+  }
+  .item.is-saved {
+    opacity: 0.85;
+    border-style: dashed;
+  }
+
+  /* ── Reference Cards (Out of date docs & Recently finished) ── */
+  .ref-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+  }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  td, th { text-align: left; border-bottom: 1px solid var(--line); padding: 9px 10px; vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { color: var(--dim); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .done-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 8px;
+  }
+  .done-list li {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 13px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .done-check {
+    color: var(--now);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .empty {
+    background: var(--panel);
+    border: 1px dashed var(--line-strong);
+    border-radius: 14px;
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--dim);
+    font-size: 13.5px;
+  }
+  footer {
+    color: var(--dim);
+    font-size: 12px;
+    margin-top: 44px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div>
+      <h1>AlphaNeuron — Backlog</h1>
+      <p class="sub">Updated 2026-12-26. Only work that is <b>not built yet</b> is listed; finished items were removed. Tick the Done box on any card to track progress; it is saved in this browser. Open items were checked against the code; where something was not re-checked, the card says so.</p>
+    </div>
+    <div class="hero-actions">
+      <div class="seg" role="tablist" aria-label="View mode" id="viewSwitch">
+        <button type="button" data-view="grouped" class="on">Grouped</button>
+        <button type="button" data-view="board">Priority Board</button>
+      </div>
+      <button type="button" class="theme-btn" id="themeBtn" aria-label="Toggle Light or Dark mode">Theme</button>
+    </div>
+  </header>
+
+  <section class="stats" id="stats" aria-label="Backlog summary"></section>
+  <div class="ribbon-wrap" id="ribbonWrap"></div>
+
+  <div class="guardrail">
+    <div class="guardrail-title">Guard-rails already agreed</div>
+    <div>(1) Explain purpose and benefit before building a feature; (2) the KMS blueprint says <i>"V1 first"</i> — start V2 modules only when the core is stable; (3) the AI never computes scores — it only explains; (4) no auto-trading; (5) do not change a score weight without evidence. The clean-up phases of <code>SIMPLIFICATION_AUDIT</code> (1 to 4) are done.</div>
+  </div>
+
+  <div class="sec-head" id="sec-next">
+    <h2>Do next <span class="count-badge">suggested order</span></h2>
+    <span style="font-size:12px;color:var(--dim)">Click any step to jump to its card</span>
+  </div>
+  <div class="order-grid" id="order"></div>
+
+  <div class="sec-head" id="sec-later">
+    <h2>Marked for later <span class="count-badge" id="laterCount"></span></h2>
+    <span style="font-size:12px;color:var(--dim)">Left aside on your say; click one to see its card</span>
+  </div>
+  <div class="ref-card"><ul class="done-list" id="later"></ul></div>
+
+  <div class="bar-wrap" id="barWrap">
+    <div class="bar-row" id="bar"></div>
+    <div class="bar-meta" id="barMeta"></div>
+  </div>
+
+  <nav class="jump-bar" id="jumpBar" aria-label="Jump to group"></nav>
+  <div id="groups"></div>
+
+  <div class="sec-head" id="sec-stale">
+    <h2>Docs that are out of date <span class="count-badge" id="staleCount"></span></h2>
+  </div>
+  <p class="grp-desc">These docs describe things as "not built" / "planned" that are already shipped (or removed). Refreshing them is a small job and stops future confusion.</p>
+  <div class="ref-card"><table id="stale"></table></div>
+
+  <div class="sec-head" id="sec-done">
+    <h2>Ticked done by you <span class="count-badge" id="doneCount"></span></h2>
+  </div>
+  <div class="ref-card"><ul class="done-list" id="done"></ul></div>
+
+  <footer>Sources: <code>new ideas/</code>, <code>wiki/</code> and the code. The old <code>wiki/kpi-backlog.canvas.tsx</code> only opens inside Cursor and is replaced by this page. Finished work is recorded in <code>wiki/next-steps/README.md</code> and in git.</footer>
+</main>
+
+<script>
+// ── Backlog data (open work only) ─────────────────────────────────────────────
+// rec: now | soon | later | you (needs you) | park.   status: Not started | Partial | Needs you | Parked/Obsolete
+const GROUPS = [
+ ["Housekeeping & quick wins", "Small, low-risk jobs."],
+ ["Scoring quality & evidence", "Making the existing scores trustworthy. Change nothing without a test."],
+ ["Data & coverage gaps", "Missing or thin data that limits what the app can say."],
+ ["Product features (no AI)", "New analysis features from the idea files. Rule-based and explainable."],
+ ["AI layer", "Needs a language model or machine learning. Telegram uses NaraRouter; everything else uses local LM Studio."],
+ ["Infrastructure", "Large, hard-to-reverse choices. Need your direction first."],
+ ["Needs you", "Only you can do these."],
+ ["Parked or obsolete", "Not worth doing, or already removed. Listed so nobody re-opens them by accident."]
+];
+const I = [
+ {"g": 0, "id": "HK10", "n": "Alerts: one cap rule everywhere", "d": "With no personal 'Max per stock' saved, portfolio alerts use their own formula (equal weight x1.65, max 30%) instead of the 20% default. Your saved limit applies today, so you would see no change.", "s": "Not started", "e": "S", "ai": 0, "r": "soon", "src": "portfolio_alerts.py:375", "nx": "Use the personal cap, else the config default, in one place."},
+ {"g": 0, "id": "HK15", "n": "Leftover code clean-up", "d": "Still there from the clean-up audit: a cash-conversion exit signal that always returns nothing, the switched-off regime weights, a recommendation-log API no screen uses, two pairs of duplicate routes, and 10 one-off backtest scripts.", "s": "Not started", "e": "M", "ai": 0, "r": "later", "src": "SIMPLIFICATION_AUDIT §4; exit_logic.py:475", "nx": "Nothing you see changes. Deleting files needs your OK first."},
+ {"g": 0, "id": "HK4", "n": "Mobile screen follow-ups", "d": "16px inputs are in (no more iPhone zoom). Still listed: tapping a popover cell also opens the row, overflow on a 390px screen, scroll lock with stacked pop-ups, sticky-column hover. Not re-checked, because it needs a real phone.", "s": "Partial", "e": "S", "ai": 0, "r": "you", "src": "earlier backlog O7", "nx": "Try the app on your phone and tell me what actually looks broken."},
+ {"g": 1, "id": "O2", "n": "One missing input caps a stock at HOLD", "d": "The minimum data coverage (0.20) equals what automatic data can reach, so a single gap stops a stock from going higher.", "s": "Partial", "e": "M", "ai": 0, "r": "later", "src": "pie_config.py:165", "nx": "Needs forward-looking inputs (order book, capex, moat), or require one forward pillar for ACCUMULATE."},
+ {"g": 1, "id": "O3", "n": "Unused settings in pie_config", "d": "About 20 of 71 settings are never read, so changing them does nothing.", "s": "Partial", "e": "M", "ai": 0, "r": "later", "src": "pie_config.py", "nx": "Wire or remove them one group at a time, each with a test."},
+ {"g": 1, "id": "O4", "n": "Momentum weights and regime votes", "d": "Smoothing was fixed (once per trading day). Still open: when data is missing the institutional part can grow to over half the score, and the regime votes overlap each other.", "s": "Not started", "e": "L", "ai": 0, "r": "later", "src": "momentum.py; features/07 §2", "nx": "Wait for a walk-forward backtest (F6)."},
+ {"g": 1, "id": "H1", "n": "Is the institutional weight right?", "d": "Checked on 26 Dec: stocks in the top third by institutional score did no better than the bottom third over 20 and 60 days. Weight kept at 40% of momentum; do not raise it.", "s": "Partial", "e": "L", "ai": 0, "r": "later", "src": "backtest_balanced_weights.py", "nx": "Test again when a longer delivery and shareholding history exists."},
+ {"g": 1, "id": "O11", "n": "Scanner ideas that are not proven yet", "d": "From the 2021-2026 price replay: Breakout, Uptrend and Stage 2 have a small steady edge, Recovery none, and the lists do not spot big rallies early. Ideas not tested: penalty for stretched prices, penalty for thinly traded stocks, a cap on the institutional score when price is weak.", "s": "Not started", "e": "M", "ai": 0, "r": "later", "src": "scanner_rank.py; next-steps README", "nx": "Test each on past data; keep one only if it beats today's ranking."},
+ {"g": 1, "id": "G6", "n": "Live market regime to weights", "d": "The regime detector only advises; the switch that would change weights is off.", "s": "Partial", "e": "M", "ai": 0, "r": "later", "src": "momentum.py (MOMENTUM_REGIME_WEIGHTS)", "nx": "Depends on the O4 backtest."},
+ {"g": 1, "id": "F6", "n": "Reusable backtest engine", "d": "Backtests are one-off scripts. There is no shared walk-forward engine that guards against using future data.", "s": "Partial", "e": "L", "ai": 0, "r": "later", "src": "KMS blueprint Part 9", "nx": "O4, H1, F7 and F8 all need it."},
+ {"g": 1, "id": "F7", "n": "IQS: indicator quality score", "d": "Scores each indicator on accuracy and consistency and spots when it stops working.", "s": "Not started", "e": "L", "ai": 0, "r": "later", "src": "KMS blueprint Part 11", "nx": "After F6."},
+ {"g": 1, "id": "F8", "n": "Formulas that improve themselves", "d": "Candidate weights tested side by side with your approval and versioning. The blueprint forbids applying them automatically.", "s": "Not started", "e": "XL", "ai": 0, "r": "later", "src": "KMS blueprint Part 10", "nx": "After F6 and F7."},
+ {"g": 1, "id": "RV", "n": "Open reviewer findings", "d": "Watchlist-health spread; sector-rotation coverage rule; trend-template strength measure flatters some names; thin sectors count the benchmark twice; penalties get diluted. Not re-checked one by one.", "s": "Not started", "e": "M", "ai": 0, "r": "later", "src": "features/07 §2", "nx": "Verify each before fixing."},
+ {"g": 2, "id": "D6", "n": "BSE-only companies are blind spots", "d": "Companies listed only on BSE get no filings and no pledge figure.", "s": "Not started", "e": "M", "ai": 0, "r": "later", "src": "corporate_filings.py; shareholding/", "nx": "No approved route today: BSE refuses automated requests."},
+ {"g": 2, "id": "D7", "n": "Recent filings: fill the gaps", "d": "Older filings on the stock page show only NSE's headline (no points). Zip and scanned attachments also get headline and link only.", "s": "Not started", "e": "S", "ai": 0, "r": "later", "src": "corporate_filings.py", "nx": "Could summarise the last 3 months of your holdings once. Using filings in a score is a separate idea and needs testing."},
+ {"g": 3, "id": "V2-1", "n": "Catalyst engine ('why now?')", "d": "Detect events that could move a stock and show them with the recommendation.", "s": "Not started", "e": "L", "ai": 0, "r": "later", "src": "Rerating KPI ideas", "nx": "Filings are now collected, so this can start. Check overlap with the turnaround detector first."},
+ {"g": 3, "id": "V2-2", "n": "Thesis break detection", "d": "Warn when the original reason to own a stock no longer holds.", "s": "Partial", "e": "M", "ai": 0, "r": "soon", "src": "earnings_thesis.py; exit_logic.py", "nx": "Much exists already; write down the gap before building."},
+ {"g": 3, "id": "V2-4", "n": "Portfolio balance by phase", "d": "Show how much money sits in each rerating phase (accumulation, momentum, euphoric).", "s": "Partial", "e": "M", "ai": 0, "r": "later", "src": "portfolio_optimizer.py", "nx": "The optimizer reads a stock's phase but has no balance view."},
+ {"g": 3, "id": "V2-6", "n": "Time horizon", "d": "Expected holding period per stock.", "s": "Not started", "e": "M", "ai": 0, "r": "later", "src": "Rerating KPI ideas", "nx": ""},
+ {"g": 3, "id": "V2-7", "n": "Contrarian opportunity score", "d": "Good quality stocks that few people are crowding into.", "s": "Not started", "e": "M", "ai": 0, "r": "later", "src": "Rerating KPI ideas", "nx": ""},
+ {"g": 3, "id": "V2-8", "n": "Rerating checklist", "d": "A tick list of rerating conditions per stock.", "s": "Not started", "e": "S", "ai": 0, "r": "later", "src": "Rerating KPI ideas", "nx": "Cheap screen over existing numbers."},
+ {"g": 3, "id": "F2", "n": "Lifecycle map time-lapse", "d": "The scatter map exists; showing how stocks moved over time does not.", "s": "Partial", "e": "L", "ai": 0, "r": "later", "src": "LifecycleScatter.tsx", "nx": "Needs more stored history first."},
+ {"g": 3, "id": "F3", "n": "Similar past winners and losers", "d": "Today you get current peers. The idea is past rerating cases and what happened next.", "s": "Partial", "e": "XL", "ai": 0, "r": "later", "src": "similar_stocks.py", "nx": "Needs several months of stored snapshots."},
+ {"g": 3, "id": "S5", "n": "Confidence for each number", "d": "Only forward growth, phase and one overall label carry a confidence.", "s": "Partial", "e": "S", "ai": 0, "r": "later", "src": "rerating_service.py", "nx": ""},
+ {"g": 3, "id": "TT", "n": "Turnaround gaps", "d": "Governance beyond pledge and promoter buying, special events, peer PE/PB, theme words, a confidence score. The score itself is built.", "s": "Partial", "e": "L", "ai": 0, "r": "later", "src": "turnaround_detector.py", "nx": "Filings give a text source now. Thresholds were left unchanged by your decision."},
+ {"g": 3, "id": "AS", "n": "Alpha Signals (pattern, quant, ML)", "d": "3 to 10 day setups: bull flag, triangle, double bottom, with probability and backtests.", "s": "Not started", "e": "XL", "ai": 1, "r": "later", "src": "Alpha_Signal_idea.md", "nx": "Big. The pattern part needs no machine learning."},
+ {"g": 3, "id": "A10", "n": "Signal life stages", "d": "Detected, watching, triggered, confirmed, failed, expired.", "s": "Not started", "e": "M", "ai": 0, "r": "later", "src": "Alpha_Signal_idea.md", "nx": "Track Record already records whether an entry price was reached."},
+ {"g": 4, "id": "AI0", "n": "Use local LM Studio for new AI features", "d": "LM Studio is set up in .env, but no feature uses it yet. The default provider is NaraRouter, so a new feature must ask for LM Studio by name; the model stays a config choice.", "s": "Partial", "e": "S", "ai": 1, "r": "later", "src": "services/llm/config.py", "nx": "Apply when the first non-Telegram AI feature starts."},
+ {"g": 4, "id": "AI1", "n": "Intelligence page and AI chat", "d": "A workbench with chat. Only the provider layer and two test endpoints exist.", "s": "Partial", "e": "XL", "ai": 1, "r": "later", "src": "AI_ARCHITECTURE §4-16", "nx": "Build AI2 first."},
+ {"g": 4, "id": "AI2", "n": "Skills layer and context builder", "d": "Read-only tools the AI can call over existing data.", "s": "Not started", "e": "L", "ai": 1, "r": "later", "src": "AI_ARCHITECTURE §8, 11, 12", "nx": ""},
+ {"g": 4, "id": "AI3", "n": "Screener in plain English", "d": "For example: breakouts above 500 rupees with rising delivery.", "s": "Not started", "e": "L", "ai": 1, "r": "later", "src": "AI_ARCHITECTURE §21.1", "nx": "After AI2."},
+ {"g": 4, "id": "AI5", "n": "Event calendar", "d": "Upcoming results, dividends and splits in one place.", "s": "Partial", "e": "M", "ai": 0, "r": "soon", "src": "results_calendar.py; corporate_filings.py", "nx": "Results dates and filings exist; there is no single calendar."},
+ {"g": 4, "id": "AI6", "n": "Morning briefing", "d": "A daily AI briefing, saved scenarios, feedback loop.", "s": "Partial", "e": "XL", "ai": 1, "r": "later", "src": "AI_ARCHITECTURE §14, 22", "nx": "The morning watch and the AI line on the digest are a first step."},
+ {"g": 4, "id": "AI7", "n": "Management confidence from call transcripts", "d": "Still a fixed 50 inside the momentum-of-earnings score.", "s": "Not started", "e": "XL", "ai": 1, "r": "later", "src": "rerating_service.py:448", "nx": "Transcripts now arrive through filings (followed stocks only)."},
+ {"g": 4, "id": "AI8", "n": "News sentiment column", "d": "Sentiment from news, shown on its own before mixing it into any score.", "s": "Not started", "e": "L", "ai": 1, "r": "later", "src": "KPI_CALCULATIONS §12.7", "nx": "Needs a news source you may use."},
+ {"g": 4, "id": "AI9", "n": "Knowledge base over your notes and PDFs", "d": "An assistant that answers from your playbook. The rule-based Canon score is built.", "s": "Not started", "e": "XL", "ai": 1, "r": "later", "src": "Knowledge_Base_RAG.md", "nx": "Start with the playbook cards (HK7). Avoid full copyrighted books."},
+ {"g": 4, "id": "AI10", "n": "Order-book and filing parser", "d": "Turn documents into checked, structured facts and assumptions.", "s": "Partial", "e": "XL", "ai": 1, "r": "later", "src": "AI_ARCHITECTURE §23.1-23.2", "nx": "Filings are read into short points; nothing structured yet."},
+ {"g": 4, "id": "AI11", "n": "Narrative shift, AI agents, fine-tuning", "d": "Compare transcripts over time; multi-agent setups; model training.", "s": "Not started", "e": "XL", "ai": 1, "r": "later", "src": "turnaround thesis; CREWAI.md; AI_Vision", "nx": "Long horizon."},
+ {"g": 5, "id": "O10", "n": "Postgres, multi-user login, cloud, CAS import", "d": "Today it is SQLite for one user. Docker files are prepared.", "s": "Not started", "e": "XL", "ai": 0, "r": "later", "src": "EXECUTION_PLAN Phase 4", "nx": "Product decisions first."},
+ {"g": 6, "id": "O9", "n": "Upload last year's tradebook; tax check", "d": "Trades start on 1 April 2026, so 32 sell lots across 19 stocks have no matching buy and are left out of closed-trade results. Also have a tax professional confirm the tax estimate assumptions.", "s": "Needs you", "e": "S", "ai": 0, "r": "you", "src": "realized_pnl_report.py; tax_report.py", "nx": "Upload the FY2025-26 tradebook and the Console tax P&L."},
+ {"g": 6, "id": "HK14", "n": "Read the first track-record results", "d": "Analyze > Portfolio & Strategy > Track Record. Scanner signals are recorded since 24 Dec: first 5-day results around 1 Jan, 20-day late January, 60-day late March. A verdict needs 30 results from 10 different days.", "s": "Needs you", "e": "S", "ai": 0, "r": "you", "src": "signal_track.py", "nx": "Mid-January: see which signals work, including 'Growing' downtrend names and analyst flags, before changing any weight. Keep the computer on at 17:00."},
+ {"g": 6, "id": "HK7", "n": "Write your side of the playbook cards", "d": "5 starter cards have the engine facts filled in. 'My rule', 'When I don't', 'Twist' and 'Example' are still TODO.", "s": "Needs you", "e": "S", "ai": 0, "r": "you", "src": "knowledge/cards/", "nx": "Start with position-size-limits.md."},
+ {"g": 6, "id": "HK12", "n": "See the market-closed message on your phone", "d": "Built and tested with real data; confirm how it reads.", "s": "Needs you", "e": "S", "ai": 0, "r": "you", "src": "scanner_digest.py", "nx": "On a weekend or holiday press 'Send scanner digest' and tell me what to change."},
+ {"g": 6, "id": "U2", "n": "Check the AI line in the evening digest", "d": "Confirm the AI summary under the headline reads well.", "s": "Needs you", "e": "S", "ai": 0, "r": "you", "src": "scanner_digest.py", "nx": "./log_summary.sh shows AI problems."},
+ {"g": 6, "id": "U3", "n": "Daily auto-prune on the new machine", "d": "The job exists here; the other machine needs Full Disk Access for /bin/bash.", "s": "Needs you", "e": "S", "ai": 0, "r": "you", "src": "prune_backups.sh", "nx": "Load com.alphaneuron.prune.plist there."},
+ {"g": 7, "id": "H4", "n": "BSE PDF shareholding reader", "d": "Removed on 18 Dec because BSE blocks it.", "s": "Parked/Obsolete", "e": "—", "ai": 0, "r": "park", "src": "shareholding/service.py", "nx": "Do not revive."},
+ {"g": 7, "id": "O5", "n": "Old daily price table stopped updating", "d": "The table was retired; prices live in ohlcv_daily.", "s": "Parked/Obsolete", "e": "—", "ai": 0, "r": "park", "src": "SIMPLIFICATION_AUDIT", "nx": ""},
+ {"g": 7, "id": "H13", "n": "GlowTile component", "d": "No longer exists.", "s": "Parked/Obsolete", "e": "—", "ai": 0, "r": "park", "src": "frontend/src", "nx": ""}
+];
+const STALE = []; // docs that describe built things as planned: [file, what is wrong]
+const DONE_DEFAULT = []; // finished work is removed from this page instead of being kept ticked
+const ORDER = [
+ ["1","O9 Upload the FY2025-26 tradebook","S","Gives closed-trade results their missing buys."],
+ ["2","HK7 Write your playbook cards","S","Only you can; any time."],
+ ["3","HK14 Read the first track-record results","S","Mid-January: the evidence for any weight change."],
+ ["—","Everything under 'AI layer'","XL","Large items: pick one at a time, purpose first."]
+];
+
+// ── UI State & Rendering ──────────────────────────────────────────────────────
+const REC = { now: "Do now", soon: "Soon", you: "Needs you", later: "Later", park: "Parked" };
+const REC_COLOR = { now: "var(--now)", soon: "var(--soon)", you: "var(--you)", later: "var(--later)", park: "var(--park)" };
+const EFFORTS = ["S", "M", "L", "XL"];
+// done: "open" (active, hides completed & saved-for-later) | "saved" (only saved-for-later) | "done" (only completed) | "all"
+const state = { rec: new Set(), effort: new Set(), ai: null, q: "", view: "grouped", collapsed: new Set(), done: "open" };
+
+// Completed ticks — saved in this browser (localStorage). Overrides DONE_DEFAULT per item id.
+const DONE_KEY = "kpi_backlog_done_v1";
+function loadDoneMap() { try { return JSON.parse(localStorage.getItem(DONE_KEY) || "{}") || {}; } catch (_) { return {}; } }
+let doneMap = loadDoneMap();
+function isDone(x) { return x.id in doneMap ? !!doneMap[x.id] : DONE_DEFAULT.includes(x.id); }
+function setDone(id, v) {
+  doneMap[id] = v;
+  try { localStorage.setItem(DONE_KEY, JSON.stringify(doneMap)); } catch (_) {}
+  renderStaticSections();
+  renderAll();
+}
+function resetDone() {
+  doneMap = {};
+  try { localStorage.removeItem(DONE_KEY); } catch (_) {}
+  renderStaticSections();
+  renderAll();
+}
+
+// Saved-for-later items — persisted in this browser (localStorage)
+const SAVED_KEY = "kpi_backlog_saved_later_v1";
+function loadSavedLater() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(SAVED_KEY) || "[]");
+    return Array.isArray(arr) ? new Set(arr.map(String)) : new Set();
+  } catch (_) {
+    return new Set();
+  }
+}
+const savedLater = loadSavedLater();
+function isSavedLater(x) { return savedLater.has(x.id); }
+function toggleSavedLater(id) {
+  if (savedLater.has(id)) savedLater.delete(id);
+  else savedLater.add(id);
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify([...savedLater])); } catch (_) {}
+  renderAll();
+}
+function restoreAllSaved() {
+  savedLater.clear();
+  try { localStorage.removeItem(SAVED_KEY); } catch (_) {}
+  if (state.done === "saved") state.done = "open";
+  renderAll();
+}
+
+// Theme init
+function initTheme() {
+  const saved = localStorage.getItem("kpi_backlog_theme");
+  const sysLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+  const theme = saved || (sysLight ? "light" : "dark");
+  applyTheme(theme);
+}
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  document.getElementById("themeBtn").textContent = theme === "light" ? "Dark mode" : "Light mode";
+  try { localStorage.setItem("kpi_backlog_theme", theme); } catch (_) {}
+}
+document.getElementById("themeBtn").onclick = () => {
+  const cur = document.documentElement.getAttribute("data-theme") || "dark";
+  applyTheme(cur === "light" ? "dark" : "light");
+};
+
+// View switcher
+document.getElementById("viewSwitch").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-view]");
+  if (!btn) return;
+  state.view = btn.dataset.view;
+  document.querySelectorAll("#viewSwitch button").forEach((b) => b.classList.toggle("on", b === btn));
+  renderItems();
+});
+
+function filteredItems() {
+  return I.filter((x) => {
+    const dn = isDone(x);
+    const sv = isSavedLater(x);
+    if (state.done === "open" && (dn || sv)) return false;
+    if (state.done === "saved" && (!sv || dn)) return false;
+    if (state.done === "done" && !dn) return false;
+    return (
+      (!state.rec.size || state.rec.has(x.r)) &&
+      (!state.effort.size || state.effort.has(x.e)) &&
+      (state.ai === null || x.ai === state.ai) &&
+      (!state.q || (x.n + " " + x.d + " " + x.id + " " + x.src + " " + x.nx).toLowerCase().includes(state.q))
+    );
+  });
+}
+
+function hasActiveFilters() {
+  return state.rec.size > 0 || state.effort.size > 0 || state.ai !== null || state.q.length > 0 || state.done !== "open";
+}
+
+function resetFilters() {
+  state.rec.clear();
+  state.effort.clear();
+  state.ai = null;
+  state.q = "";
+  state.done = "open";
+  renderAll();
+}
+
+function renderStatsAndRibbon() {
+  const open = I.filter((x) => !isDone(x) && !isSavedLater(x));
+  const nSaved = I.filter((x) => !isDone(x) && isSavedLater(x)).length;
+  const nDone = I.filter((x) => isDone(x)).length;
+  const c = (k) => open.filter((x) => x.r === k).length;
+  const cards = [
+    { label: "Open items", val: open.filter((x) => x.r !== "park").length, color: "var(--acc)", active: !hasActiveFilters(), fn: resetFilters },
+    { label: "Do now", val: c("now"), color: "var(--now)", active: state.done === "open" && state.rec.size === 1 && state.rec.has("now"), fn: () => toggleOnlyRec("now") },
+    { label: "Soon", val: c("soon"), color: "var(--soon)", active: state.done === "open" && state.rec.size === 1 && state.rec.has("soon"), fn: () => toggleOnlyRec("soon") },
+    { label: "Needs you", val: c("you"), color: "var(--you)", active: state.done === "open" && state.rec.size === 1 && state.rec.has("you"), fn: () => toggleOnlyRec("you") },
+    { label: "Later", val: c("later"), color: "var(--later)", active: state.done === "open" && state.rec.size === 1 && state.rec.has("later"), fn: () => toggleOnlyRec("later") },
+    { label: "Needs AI", val: open.filter((x) => x.ai).length, color: "var(--ai)", active: state.ai === 1, fn: () => { state.ai = state.ai === 1 ? null : 1; renderAll(); } },
+    { label: "Saved for later", val: nSaved, color: "var(--you)", active: state.done === "saved", fn: () => { state.done = state.done === "saved" ? "open" : "saved"; renderAll(); } },
+    { label: "Completed", val: nDone, color: "#2e9e6b", active: state.done === "done", fn: () => { state.done = state.done === "done" ? "open" : "done"; renderAll(); } },
+    { label: "Parked/obsolete", val: c("park"), color: "var(--park)", active: state.done === "open" && state.rec.size === 1 && state.rec.has("park"), fn: () => toggleOnlyRec("park") }
+  ];
+  const el = document.getElementById("stats");
+  el.innerHTML = "";
+  cards.forEach((k) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "stat" + (k.active ? " active" : "");
+    b.onclick = k.fn;
+    b.innerHTML = `<div class="stat-top"><b>${k.val}</b><span class="dot" style="background:${k.color}"></span></div><span>${k.label}</span>`;
+    el.appendChild(b);
+  });
+
+  const total = open.length || 1;
+  const segs = Object.keys(REC).map((k) => ({ key: k, label: REC[k], n: c(k), color: REC_COLOR[k] }));
+  const wrap = document.getElementById("ribbonWrap");
+  wrap.innerHTML = `
+    <div class="ribbon" title="Click a segment to filter by priority">
+      ${segs.map((s) => `<div class="ribbon-seg" data-rec="${s.key}" style="width:${(s.n / total) * 100}%;background:${s.color}" title="${s.label}: ${s.n} items"></div>`).join("")}
+    </div>
+    <div class="ribbon-legend">
+      ${segs.map((s) => `<span><i class="dot" style="background:${s.color}"></i>${s.label} (${s.n})</span>`).join("")}
+    </div>`;
+  wrap.querySelectorAll(".ribbon-seg").forEach((seg) => {
+    seg.onclick = () => toggleOnlyRec(seg.dataset.rec);
+  });
+}
+
+function toggleOnlyRec(k) {
+  if (state.rec.size === 1 && state.rec.has(k)) state.rec.clear();
+  else { state.rec.clear(); state.rec.add(k); }
+  renderAll();
+}
+
+function chip(label, on, fn) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "chip" + (on ? " on" : "");
+  b.textContent = label;
+  b.onclick = fn;
+  return b;
+}
+
+function renderBar() {
+  const bar = document.getElementById("bar");
+  bar.innerHTML = "";
+
+  const s = document.createElement("input");
+  s.type = "search";
+  s.className = "search-box";
+  s.placeholder = "Search ID, title, source, next step…";
+  s.value = state.q;
+  s.oninput = (e) => {
+    state.q = e.target.value.toLowerCase();
+    renderItems();
+    renderBarMeta();
+  };
+  bar.appendChild(s);
+
+  Object.entries(REC).forEach(([k, v]) =>
+    bar.appendChild(chip(v, state.rec.has(k), () => {
+      state.rec.has(k) ? state.rec.delete(k) : state.rec.add(k);
+      renderAll();
+    }))
+  );
+
+  const sep1 = document.createElement("span"); sep1.className = "sep"; bar.appendChild(sep1);
+  [["Any", null], ["No AI", 0], ["Needs AI", 1]].forEach(([l, v]) =>
+    bar.appendChild(chip(l, state.ai === v, () => { state.ai = v; renderAll(); }))
+  );
+
+  const sep3 = document.createElement("span"); sep3.className = "sep"; bar.appendChild(sep3);
+  const nSaved = I.filter((x) => !isDone(x) && isSavedLater(x)).length;
+  [["Open", "open"], [`Saved for later (${nSaved})`, "saved"], ["Completed", "done"], ["All", "all"]].forEach(([l, v]) =>
+    bar.appendChild(chip(l, state.done === v, () => { state.done = v; renderAll(); }))
+  );
+
+  const sep2 = document.createElement("span"); sep2.className = "sep"; bar.appendChild(sep2);
+  EFFORTS.forEach((ef) =>
+    bar.appendChild(chip(ef, state.effort.has(ef), () => {
+      state.effort.has(ef) ? state.effort.delete(ef) : state.effort.add(ef);
+      renderAll();
+    }))
+  );
+
+  renderBarMeta();
+}
+
+function renderBarMeta() {
+  const matched = filteredItems().length;
+  const nSaved = I.filter((x) => !isDone(x) && isSavedLater(x)).length;
+  const meta = document.getElementById("barMeta");
+  const note =
+    state.done === "saved"
+      ? " (Saved for later)"
+      : state.done === "open" && nSaved > 0
+        ? ` · ${nSaved} saved for later hidden`
+        : "";
+  meta.innerHTML = `<span>Showing <strong style="color:var(--text)">${matched}</strong> of ${I.length} items${note}</span>`;
+  const actions = document.createElement("div");
+  actions.style.display = "inline-flex";
+  actions.style.gap = "12px";
+  if (state.done === "saved" && nSaved > 0) {
+    const ra = document.createElement("button");
+    ra.type = "button";
+    ra.className = "reset-link";
+    ra.textContent = "Restore all";
+    ra.onclick = restoreAllSaved;
+    actions.appendChild(ra);
+  }
+  if (hasActiveFilters()) {
+    const r = document.createElement("button");
+    r.type = "button";
+    r.className = "reset-link";
+    r.textContent = "Reset filters";
+    r.onclick = resetFilters;
+    actions.appendChild(r);
+  }
+  if (actions.childNodes.length) meta.appendChild(actions);
+}
+
+function buildItemCard(x, showGroup) {
+  const el = document.createElement("article");
+  const dn = isDone(x);
+  const sv = isSavedLater(x);
+  el.className = "item rec-" + x.r + (dn ? " done" : "") + (sv ? " is-saved" : "");
+  el.id = "item-" + x.id;
+  el.innerHTML = `
+    <div class="item-top">
+      <h3 class="item-title"><span class="id">${x.id}</span><span>${x.n}</span></h3>
+      <div class="pills">
+        <label class="done-tick" title="Tick when this is finished — saved in this browser"><input type="checkbox" ${dn ? "checked" : ""} data-done="${x.id}"> Done</label>
+        <span class="pill ${x.r}">${REC[x.r]}</span>
+        <span class="pill neutral">${x.s}</span>
+        ${x.e && x.e !== "—" ? `<span class="pill neutral">effort ${x.e}</span>` : ""}
+        ${x.ai ? '<span class="pill ai">AI</span>' : ""}
+      </div>
+    </div>
+    <div class="item-desc">${x.d}</div>
+    ${x.nx ? `<div class="next"><b>Next →</b> ${x.nx}</div>` : ""}
+    <div class="meta">
+      <span>Source: ${x.src}</span>
+      <span class="meta-right">
+        ${showGroup ? `<span>${GROUPS[x.g][0]}</span>` : ""}
+        <button type="button" class="later-btn${sv ? " saved" : ""}">${sv ? "Restore" : "Save for later"}</button>
+      </span>
+    </div>`;
+  el.querySelector("input[data-done]").onchange = (e) => setDone(x.id, e.target.checked);
+  el.querySelector(".later-btn").onclick = () => toggleSavedLater(x.id);
+  return el;
+}
+
+function renderItems() {
+  const root = document.getElementById("groups");
+  const jumpBar = document.getElementById("jumpBar");
+  root.innerHTML = "";
+  jumpBar.innerHTML = "";
+
+  const matched = filteredItems();
+  if (!matched.length) {
+    root.innerHTML = `<div class="empty">No backlog items match your current filters.</div>`;
+    return;
+  }
+
+  if (state.view === "board") {
+    const board = document.createElement("div");
+    board.className = "board";
+    Object.entries(REC).forEach(([rk, label]) => {
+      const colItems = matched.filter((x) => x.r === rk);
+      if (!colItems.length && state.rec.size) return;
+      const col = document.createElement("section");
+      col.className = "board-col";
+      col.innerHTML = `
+        <div class="board-head">
+          <span class="board-head-left"><i class="dot" style="background:${REC_COLOR[rk]}"></i>${label}</span>
+          <span class="count-badge">${colItems.length}</span>
+        </div>`;
+      colItems.forEach((x) => col.appendChild(buildItemCard(x, true)));
+      board.appendChild(col);
+    });
+    root.appendChild(board);
+    return;
+  }
+
+  GROUPS.forEach(([title, desc], gi) => {
+    const items = matched.filter((x) => x.g === gi);
+    if (!items.length) return;
+
+    const a = document.createElement("a");
+    a.className = "jump-pill";
+    a.href = "#grp-" + gi;
+    a.textContent = `${title} (${items.length})`;
+    jumpBar.appendChild(a);
+
+    const sec = document.createElement("section");
+    sec.className = "group-block" + (state.collapsed.has(gi) ? " collapsed" : "");
+    sec.id = "grp-" + gi;
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "group-toggle";
+    toggle.innerHTML = `<h2>${title} <span class="count-badge">${items.length}</span></h2><span class="chev">▾</span>`;
+    toggle.onclick = () => {
+      state.collapsed.has(gi) ? state.collapsed.delete(gi) : state.collapsed.add(gi);
+      sec.classList.toggle("collapsed");
+    };
+    sec.appendChild(toggle);
+
+    const p = document.createElement("p");
+    p.className = "grp-desc";
+    p.textContent = desc;
+    sec.appendChild(p);
+
+    const grid = document.createElement("div");
+    grid.className = "cards-grid";
+    items.forEach((x) => grid.appendChild(buildItemCard(x, false)));
+    sec.appendChild(grid);
+    root.appendChild(sec);
+  });
+
+  // Add reference shortcuts to jump bar
+  (I.some(isDone) ? [["Ticked done", "#sec-done"]] : []).forEach(([l, h]) => {
+    const a = document.createElement("a");
+    a.className = "jump-pill";
+    a.href = h;
+    a.textContent = l;
+    jumpBar.appendChild(a);
+  });
+}
+
+function jumpToItem(id) {
+  if (hasActiveFilters()) resetFilters();
+  const item = I.find((x) => x.id === id);
+  if (item && state.collapsed.has(item.g)) {
+    state.collapsed.delete(item.g);
+    renderItems();
+  }
+  const el = document.getElementById("item-" + id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.add("flash");
+  setTimeout(() => el.classList.remove("flash"), 1400);
+}
+
+// Things you chose to leave for later: [card id, why]. A card ticked Done drops out.
+const MARKED_LATER = [
+  ["HK10", "Not picked on 26 Dec: your saved 20% limit already applies, so you would see no change."],
+  ["U3", "To switch on when the app moves to the other machine."]
+];
+
+function renderLater() {
+  const rows = MARKED_LATER.map(([id, why]) => [I.find((x) => x.id === id), why]).filter(([x]) => x && !isDone(x));
+  document.getElementById("laterCount").textContent = rows.length + " waiting";
+  document.getElementById("later").innerHTML = rows.length
+    ? rows.map(([x, why]) => `<li><span></span><span style="cursor:pointer" onclick="jumpToItem('${x.id}')"><b>${x.id}</b> ${x.n}<br><i style="color:var(--dim)">${why}</i></span></li>`).join("")
+    : "<li><span></span><span>Nothing marked for later.</span></li>";
+}
+
+function renderStaticSections() {
+  renderLater();
+  const orderEl = document.getElementById("order");
+  orderEl.innerHTML = "";
+  let stepNo = 0;
+  ORDER.forEach(([num0, title, effort, why]) => {
+    const m0 = (title.match(/^[A-Z0-9-]+/) || [])[0];
+    const it0 = m0 && I.find((x) => x.id === m0);
+    if (it0 && isDone(it0)) return;           // finished steps drop out and the rest renumber
+    const num = num0 === "—" ? "—" : String(++stepNo);
+    const matchId = (title.match(/^[A-Z0-9-]+/) || [])[0];
+    const targetExists = matchId && I.some((x) => x.id === matchId);
+    const card = document.createElement("div");
+    card.className = "step-card";
+    if (targetExists) card.onclick = () => jumpToItem(matchId);
+    else if (title.includes("AI layer")) card.onclick = () => { const el = document.getElementById("grp-4"); if (el) el.scrollIntoView({ behavior: "smooth" }); };
+    card.innerHTML = `
+      <span class="step-num">${num}</span>
+      <div class="step-body">
+        <div class="step-top">
+          <span class="step-title">${title}</span>
+          <span class="pill neutral">${effort}</span>
+        </div>
+        <div class="step-why">${why}</div>
+      </div>`;
+    orderEl.appendChild(card);
+  });
+
+  const staleHidden = !STALE.length;
+  ["sec-stale"].forEach((id) => { const h = document.getElementById(id); if (h) { h.style.display = staleHidden ? "none" : ""; if (h.nextElementSibling) h.nextElementSibling.style.display = staleHidden ? "none" : ""; if (h.nextElementSibling && h.nextElementSibling.nextElementSibling) h.nextElementSibling.nextElementSibling.style.display = staleHidden ? "none" : ""; } });
+  document.getElementById("staleCount").textContent = STALE.length + " docs";
+  document.getElementById("stale").innerHTML =
+    "<thead><tr><th>Doc</th><th>What is wrong</th></tr></thead><tbody>" +
+    STALE.map((r) => `<tr><td><code>${r[0]}</code></td><td>${r[1]}</td></tr>`).join("") +
+    "</tbody>";
+
+  // items you ticked as done; the section stays hidden until there is one
+  const ticked = I.filter((x) => isDone(x));
+  const doneHead = document.getElementById("sec-done");
+  [doneHead, doneHead.nextElementSibling].forEach((el) => { el.style.display = ticked.length ? "" : "none"; });
+  document.getElementById("doneCount").textContent = ticked.length + " ticked";
+  document.getElementById("done").innerHTML = ticked.map((x) => `<li><span class="done-check">✓</span><span><b>${x.id}</b> ${x.n}</span></li>`).join("") +
+    `<li><button type="button" class="reset-link" onclick="resetDone()">Clear my ticks</button></li>`;
+}
+
+function renderAll() {
+  renderStatsAndRibbon();
+  renderBar();
+  renderItems();
+}
+
+initTheme();
+renderStaticSections();
+renderAll();
+</script>
+</body>
+</html>

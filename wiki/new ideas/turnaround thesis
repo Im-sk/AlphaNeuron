@@ -1,0 +1,8673 @@
+# BUILD SPECIFICATION — TURNAROUND / RE-RATING DETECTOR ENGINE (PART 1)
+
+## Objective
+
+Build an institutional-grade feature for a retail investing platform that identifies companies undergoing meaningful business change before the market fully prices in the transformation.
+
+This system should NOT attempt to predict “multibagger stocks”.
+
+Instead, the system must identify:
+
+**material positive or negative change in a business**
+
+Examples:
+
+* turnaround stories
+* corporate restructuring
+* promoter change
+* debt reduction
+* operational inflection
+* governance improvement
+* business re-rating
+* sector tailwind alignment
+
+The feature should generate:
+
+1. A deterministic score
+2. Evidence-backed reasoning
+3. A timeline of material changes
+4. Risks and uncertainty indicators
+5. Human-readable explanations
+
+The system must be explainable and transparent.
+
+The product philosophy is:
+
+> Explain what changed before the market notices.
+
+Never position the system as:
+
+* stock predictor
+* buy/sell signal engine
+* guaranteed alpha detector
+
+Instead position it as:
+
+* company change intelligence
+* re-rating detector
+* turnaround radar
+* business inflection engine
+
+---
+
+# Core Design Philosophy
+
+The system should detect:
+
+> Change over static quality.
+
+A mediocre company becoming better often outperforms a great company becoming slightly better.
+
+The engine should prioritize:
+
+### Positive transitions
+
+bad → improving
+
+weak → stable
+
+stable → accelerating
+
+undervalued → recognized
+
+Examples:
+
+* losses reducing
+* debt declining
+* promoter quality improving
+* governance clean-up
+* margin recovery
+* capex visibility
+* order book growth
+
+The system should avoid over-weighting already-perfect companies.
+
+---
+
+# High-Level Architecture
+
+Build the platform using the following modular architecture:
+
+Data Layer
+↓
+Signal Extraction Layer
+↓
+Deterministic Scoring Engine
+↓
+AI Explanation Layer
+↓
+App Intelligence Layer
+
+Each layer must be independently replaceable.
+
+Avoid tight coupling.
+
+The AI model should NEVER own core scoring logic.
+
+The scoring engine must remain deterministic and explainable.
+
+---
+
+# Technology Expectations
+
+Preferred architecture:
+
+Backend:
+
+* Python
+* FastAPI
+
+Data Processing:
+
+* Python
+* Pandas
+* Polars where useful
+
+Scheduling:
+
+* Airflow / Cloud Composer
+
+Database Strategy:
+
+* Postgres for transactional serving
+* Analytical warehouse layer for scoring
+
+Recommended:
+
+* BigQuery
+
+Alternative:
+
+* ClickHouse
+
+Storage:
+
+* Object storage for filings
+* transcript files
+* annual reports
+
+Caching:
+
+* Redis
+
+Search:
+
+* Vector database for semantic search
+
+Examples:
+
+* pgvector
+* Qdrant
+* Weaviate
+
+Message Queue:
+
+* Pub/Sub
+  or
+* Kafka
+
+---
+
+# System Components
+
+Build the feature as independent services.
+
+Required services:
+
+1. Market Data Ingestion Service
+2. Financial Data Processing Service
+3. Exchange Filing Intelligence Service
+4. Earnings Transcript Intelligence Service
+5. Signal Extraction Service
+6. Deterministic Scoring Service
+7. AI Explanation Service
+8. Timeline Generation Service
+9. Alerting Service
+10. API Gateway Layer
+
+All services should be independently deployable.
+
+Microservice-style separation preferred.
+
+Monorepo acceptable.
+
+---
+
+# Database Design Philosophy
+
+Use normalized core entities.
+
+Avoid deeply nested JSON blobs.
+
+Keep historical snapshots.
+
+Never overwrite old financials.
+
+Every score must be reproducible.
+
+Meaning:
+
+If score = 84 on Jan 12, 2026
+
+The system should be able to reproduce exactly why.
+
+Store scoring evidence.
+
+Store feature importance.
+
+Store historical signals.
+
+---
+
+# Core Database Tables
+
+## companies
+
+Purpose:
+Master company registry.
+
+Columns:
+
+company_id
+ticker
+company_name
+sector
+industry
+market_cap
+listing_exchange
+isin
+business_summary
+status
+
+Indexes:
+ticker
+sector
+market_cap
+
+---
+
+## stock_price_daily
+
+Purpose:
+Daily price intelligence.
+
+Columns:
+
+company_id
+date
+open
+high
+low
+close
+adjusted_close
+volume
+delivery_percent
+market_cap
+
+Derived fields:
+
+50_dma
+200_dma
+relative_strength
+52_week_high_distance
+
+Partition:
+date
+
+Indexes:
+company_id
+date
+
+---
+
+## quarterly_financials
+
+Purpose:
+Historical financials.
+
+Columns:
+
+company_id
+quarter_end
+
+revenue
+ebitda
+ebitda_margin
+
+pat
+pat_margin
+
+eps
+
+operating_cash_flow
+free_cash_flow
+
+total_debt
+cash_and_equivalent
+
+interest_coverage
+
+roe
+roce
+
+promoter_holding
+pledged_percent
+
+inventory_days
+receivable_days
+
+Store historical snapshots.
+
+Never overwrite prior quarter.
+
+---
+
+## annual_financials
+
+Purpose:
+Yearly normalized metrics.
+
+Columns:
+
+company_id
+financial_year
+
+revenue
+ebitda
+pat
+debt
+cash
+roe
+roce
+book_value
+eps
+
+---
+
+## exchange_filings
+
+Purpose:
+Raw filing intelligence.
+
+Columns:
+
+filing_id
+company_id
+filing_date
+filing_type
+title
+document_text
+source_url
+importance_score
+processed_flag
+
+Supported filing types:
+
+* board_change
+* promoter_change
+* debt_restructuring
+* acquisition
+* merger
+* demerger
+* fundraising
+* auditor_change
+* litigation
+* pledge_change
+* insider_activity
+* resignation
+
+Store raw text.
+
+Never only summaries.
+
+---
+
+## earnings_transcripts
+
+Purpose:
+Management commentary intelligence.
+
+Columns:
+
+transcript_id
+company_id
+quarter
+call_date
+transcript_text
+management_section
+qa_section
+processed_flag
+
+Store full transcript.
+
+Never discard original text.
+
+---
+
+## company_news
+
+Purpose:
+Macro + company intelligence.
+
+Columns:
+
+news_id
+company_id
+date
+headline
+article_text
+sentiment
+importance
+category
+
+Categories:
+
+* regulation
+* capex
+* government_policy
+* sector_tailwind
+* contract_win
+* export_growth
+* tariff
+* management
+
+---
+
+## scoring_history
+
+Purpose:
+Historical reproducibility.
+
+Columns:
+
+score_id
+company_id
+date
+
+turnaround_score
+
+governance_score
+financial_inflection_score
+special_situation_score
+valuation_score
+business_relevance_score
+momentum_score
+risk_penalty_score
+
+confidence_score
+
+Store daily snapshots.
+
+Never overwrite.
+
+---
+
+## signal_history
+
+Purpose:
+Signal-level auditability.
+
+Columns:
+
+signal_id
+company_id
+date
+
+signal_name
+signal_strength
+signal_direction
+
+evidence_source
+evidence_text
+
+confidence
+
+Examples:
+
+profitability_inflection
+
+debt_reduction
+
+promoter_buying
+
+auditor_resignation
+
+margin_expansion
+
+order_book_growth
+
+---
+
+# Data Ingestion Layer
+
+The system must support both batch and near-real-time ingestion.
+
+---
+
+## Daily Ingestion
+
+Frequency:
+daily
+
+Sources:
+
+1. Stock prices
+2. Volume
+3. Delivery %
+4. News
+5. Exchange filings
+6. Insider activity
+
+---
+
+## Quarterly Ingestion
+
+Frequency:
+quarterly
+
+Sources:
+
+1. Earnings results
+2. Financial statements
+3. Earnings call transcripts
+4. Shareholding pattern
+
+---
+
+## Annual Ingestion
+
+Frequency:
+annual
+
+Sources:
+
+1. Annual reports
+2. Governance disclosures
+3. Auditor remarks
+4. Management commentary
+
+---
+
+# Ingestion Pipeline Requirements
+
+Pipeline must be fault tolerant.
+
+Requirements:
+
+* retries
+* dead-letter queues
+* idempotent ingestion
+* schema validation
+* anomaly detection
+
+Example:
+
+If revenue suddenly falls 99%:
+
+Flag for manual review.
+
+Avoid corrupted feeds contaminating scoring.
+
+---
+
+# Data Quality Rules
+
+Reject bad data.
+
+Examples:
+
+If:
+
+PAT > Revenue
+
+Reject row.
+
+If:
+
+Debt negative
+
+Flag anomaly.
+
+If:
+
+Promoter holding > 100%
+
+Reject.
+
+Must maintain confidence score per dataset.
+
+Low confidence data should reduce scoring confidence.
+
+---
+
+# Key Non-Negotiable Rule
+
+This feature must optimize for:
+
+trustworthiness
+
+NOT hype.
+
+Never produce:
+
+“This stock will become next CG Power.”
+
+Instead produce:
+
+“This company shows characteristics historically associated with business re-rating.”
+
+All claims must be evidence-backed.
+
+# BUILD SPECIFICATION — TURNAROUND / RE-RATING DETECTOR ENGINE (PART 2)
+
+# Objective of this Layer
+
+Convert raw company data into structured investment intelligence.
+
+The purpose of this layer is:
+
+raw financials → signals
+
+raw filings → signals
+
+raw transcripts → signals
+
+raw market behavior → signals
+
+The system should detect:
+
+> meaningful change in company trajectory
+
+The engine should prioritize:
+
+trend direction
+
+rate of change
+
+inflection points
+
+consistency
+
+and evidence-backed improvement.
+
+The system must avoid:
+
+temporary spikes
+
+one-time gains
+
+low-quality accounting improvements
+
+market noise
+
+story stocks without fundamentals
+
+---
+
+# Architecture of Intelligence Layer
+
+Build this layer as:
+
+Input Layer
+↓
+Signal Extraction Engine
+↓
+Feature Engineering
+↓
+Weighted Deterministic Scoring
+↓
+Risk Penalty Engine
+↓
+Confidence Calculation
+
+Every signal must be independently testable.
+
+Each signal should contain:
+
+signal_name
+
+signal_strength
+
+signal_direction
+
+confidence
+
+evidence
+
+date_detected
+
+All signals should be auditable.
+
+---
+
+# Core Scoring Philosophy
+
+The system should detect:
+
+improvement before consensus.
+
+A company should receive higher score when:
+
+business quality improves
+
+AND
+
+market perception still lags.
+
+This is critical.
+
+Avoid rewarding:
+
+already fully priced companies.
+
+The best opportunities often occur when:
+
+fundamentals improve faster than price.
+
+---
+
+# Master Score Formula
+
+Turnaround Score =
+
+25% Governance Score
+
+20% Financial Inflection Score
+
+15% Special Situation Score
+
+15% Valuation Re-Rating Score
+
+10% Business Relevance Score
+
+5% Momentum Confirmation Score
+
+10% Risk Penalty
+
+Final score:
+
+0–100
+
+Interpretation:
+
+85–100
+Strong turnaround / re-rating candidate
+
+70–84
+Watchlist quality
+
+55–69
+Early improvement signals
+
+Below 55
+Weak or inconclusive
+
+Below 40
+Avoid
+
+---
+
+# 1. GOVERNANCE SCORE (Highest Weight)
+
+Purpose:
+
+Detect trust improvement.
+
+This is the strongest historical multibagger signal.
+
+Examples:
+
+CG Power
+
+Suzlon
+
+many turnaround stories.
+
+The market rerates companies when trust returns.
+
+---
+
+## Positive Governance Signals
+
+### Promoter Change
+
+If new promoter enters:
+
+Check:
+
+stake acquired
+
+reputation
+
+historical execution
+
+capital allocation history
+
+scoring:
+
+high-quality promoter entry:
++30
+
+mid-quality:
++15
+
+unknown:
++5
+
+low-trust promoter:
+0
+
+---
+
+### Insider Buying
+
+Detect:
+
+promoter accumulation
+
+director buying
+
+management buying
+
+Rules:
+
+If insider buying > insider selling
+
+increase score.
+
+Higher score if:
+
+buying occurs after bad period.
+
+Weight:
++10 to +20
+
+---
+
+### Board Restructuring
+
+Detect:
+
+new CEO
+
+new CFO
+
+new chairman
+
+independent director additions
+
+Weight:
++5 to +15
+
+Higher if management quality improves.
+
+---
+
+### Auditor Stability
+
+Major signal.
+
+If auditor resigns:
+
+Heavy penalty.
+
+Penalty:
+
+-35
+
+If clean auditor continuity:
+
++5
+
+If qualified remarks disappear:
+
++15
+
+---
+
+### Promoter Pledge
+
+Rules:
+
+pledge > 30%
+
+large penalty
+
+pledge decreasing:
+positive signal
+
+pledge increasing:
+negative signal
+
+---
+
+### Governance Score Formula
+
+Score based on:
+
+promoter quality
++
+insider activity
++
+board quality
++
+auditor quality
++
+pledging risk
++
+governance event history
+
+Normalize to:
+
+0–100
+
+---
+
+# 2. FINANCIAL INFLECTION SCORE
+
+Purpose:
+
+Detect operational recovery.
+
+Most important principle:
+
+Reward:
+
+improvement rate
+
+NOT absolute quality.
+
+Bad → improving
+
+is more valuable than
+
+good → slightly better
+
+---
+
+## Revenue Recovery Signals
+
+Track:
+
+QoQ growth
+
+YoY growth
+
+TTM trend
+
+Acceleration formula:
+
+growth acceleration =
+current growth − prior growth
+
+Example:
+
+Q1 = -15%
+
+Q2 = -6%
+
+Q3 = +4%
+
+This is positive inflection.
+
+Score:
+
+up to +20
+
+---
+
+## EBITDA Recovery Signal
+
+Very high importance.
+
+Detect:
+
+negative → less negative
+
+less negative → positive
+
+margin expansion
+
+consecutive improvement
+
+Example:
+
+Quarter 1:
+-12%
+
+Quarter 2:
+-5%
+
+Quarter 3:
++4%
+
+Quarter 4:
++9%
+
+Strong turnaround signal.
+
+Weight:
++25
+
+---
+
+## PAT Trend Signal
+
+Purpose:
+
+avoid fake EBITDA recovery.
+
+Track:
+
+profit consistency
+
+one-time gains
+
+adjusted profitability
+
+Rules:
+
+PAT positive for 2+ quarters:
+positive
+
+If PAT driven by extraordinary items:
+ignore.
+
+---
+
+## Cash Flow Signal
+
+Critical anti-fraud filter.
+
+Compare:
+
+PAT vs CFO
+
+Rules:
+
+CFO consistently negative:
+large penalty
+
+CFO improving:
+positive
+
+PAT positive but CFO weak:
+confidence reduction
+
+---
+
+## Debt Reduction Signal
+
+Very important.
+
+Calculate:
+
+Debt change %
+
+interest coverage
+
+debt-to-ebitda
+
+Signals:
+
+debt reduced >15%
+positive
+
+interest burden falling:
+positive
+
+debt increasing:
+negative
+
+Weight:
++20
+
+---
+
+## Margin Expansion Signal
+
+Track:
+
+gross margin
+
+EBITDA margin
+
+PAT margin
+
+Look for:
+
+consistent expansion.
+
+Higher importance if:
+
+commodity cycle not sole driver.
+
+---
+
+### Financial Score Formula
+
+Weighted composite:
+
+Revenue trend
+
+EBITDA trend
+
+PAT trend
+
+Cash flow
+
+Debt reduction
+
+Margin expansion
+
+Normalize:
+0–100
+
+---
+
+# 3. SPECIAL SITUATION SCORE
+
+Purpose:
+
+Detect hidden catalysts.
+
+Most multibaggers have trigger events.
+
+Examples:
+
+CG Power:
+promoter takeover
+
+Suzlon:
+debt restructuring
+
+capital goods:
+capex cycle
+
+---
+
+## Supported Events
+
+Promoter acquisition
+
+Debt restructuring
+
+Merger
+
+Demerger
+
+Large capex
+
+Order book surge
+
+Government incentives
+
+PLI participation
+
+Asset monetization
+
+Turnaround CEO
+
+Business simplification
+
+Litigation resolution
+
+Export expansion
+
+---
+
+## Event Scoring
+
+High impact:
++20
+
+Medium:
++10
+
+Low:
++5
+
+Multiple events compound score.
+
+Time decay required.
+
+Meaning:
+
+Event impact should slowly reduce after 12 months.
+
+Fresh change matters more.
+
+---
+
+# 4. VALUATION RE-RATING SCORE
+
+Purpose:
+
+Find disconnect between:
+
+improving business
+
+and
+
+market pricing.
+
+This is where outsized returns happen.
+
+---
+
+## Relative Valuation Signals
+
+Compare:
+
+historical PE
+
+historical PB
+
+peer valuation
+
+EV/EBITDA
+
+Rules:
+
+Improving fundamentals
++
+cheap relative valuation
+
+= strong signal
+
+---
+
+## Price Lag Signal
+
+Critical feature.
+
+Example:
+
+Earnings improving 60%
+
+Stock only moved 10%
+
+Positive signal.
+
+Opposite case:
+
+Stock up 300%
+
+No earnings improvement
+
+Penalty.
+
+Avoid hype.
+
+---
+
+# 5. BUSINESS RELEVANCE SCORE
+
+Purpose:
+
+Avoid value traps.
+
+Question:
+
+Will this business matter in next 5–10 years?
+
+---
+
+## Positive Themes
+
+power
+
+capital goods
+
+defense
+
+railways
+
+manufacturing
+
+electronics
+
+energy transition
+
+data centers
+
+industrial automation
+
+specialty chemicals
+
+healthcare
+
+critical infrastructure
+
+---
+
+## Negative Themes
+
+structural decline industries
+
+obsolete technology
+
+terminal demand destruction
+
+high disruption risk
+
+---
+
+## NLP-Based Detection
+
+Analyze:
+
+annual reports
+
+earnings transcripts
+
+management commentary
+
+Find:
+
+capacity expansion
+
+demand visibility
+
+order book growth
+
+export growth
+
+market share gains
+
+Score:
+0–100
+
+---
+
+# 6. MOMENTUM CONFIRMATION SCORE
+
+Purpose:
+
+Avoid catching falling knives.
+
+Fundamentals alone are dangerous.
+
+Need market confirmation.
+
+Rules:
+
+Price above 200 DMA:
+positive
+
+Volume expansion:
+positive
+
+Relative strength:
+positive
+
+Institutional buying:
+positive
+
+But:
+
+momentum should stay low weight.
+
+Only 5%.
+
+Never dominate fundamentals.
+
+---
+
+# 7. RISK PENALTY ENGINE (MOST IMPORTANT)
+
+Purpose:
+
+Prevent disasters.
+
+Many apparent turnarounds fail.
+
+Heavy penalties required.
+
+---
+
+## Major Red Flags
+
+Auditor resignation:
+-35
+
+Promoter pledge >40%:
+-25
+
+Negative CFO:
+-20
+
+Receivables spike:
+-15
+
+Frequent dilution:
+-20
+
+SEBI action:
+-30
+
+Related-party risk:
+-15
+
+Debt rising:
+-15
+
+Contingent liabilities:
+-10
+
+Management exits:
+-15
+
+---
+
+# Confidence Engine
+
+Every score must include confidence.
+
+Example:
+
+High confidence:
+85 score
+
+Low confidence:
+85 score
+
+These are not equal.
+
+Confidence depends on:
+
+data completeness
+
+signal consistency
+
+contradictions
+
+historical stability
+
+filing quality
+
+Range:
+
+0–100
+
+---
+
+# Anti False-Positive Rules
+
+Never rank company high if:
+
+Only price rising
+
+No financial improvement.
+
+Never rank company high if:
+
+Only narrative improving.
+
+No numbers support.
+
+Never rank company high if:
+
+Accounting quality weak.
+
+Never rank company high if:
+
+turnaround depends on one customer.
+
+Never rank company high if:
+
+valuation already euphoric.
+
+---
+
+# Example — CG Power Detection Logic
+
+Pre-2020:
+Low score
+
+Reasons:
+
+governance issue
+
+debt stress
+
+weak confidence
+
+Post promoter acquisition:
+
+Governance:
+strong improvement
+
+Special situation:
+high
+
+Debt restructuring:
+positive
+
+Financial recovery:
+early positive
+
+Momentum:
+improving
+
+Result:
+
+Score moved:
+
+35 → 58 → 72 → 84
+
+This is desired behavior.
+
+The system should detect improvement before consensus.
+
+Not after stock becomes obvious.
+
+# BUILD SPECIFICATION — TURNAROUND / RE-RATING DETECTOR ENGINE (PART 3)
+
+# Objective of AI Layer
+
+The AI layer exists to:
+
+interpret
+
+summarize
+
+reason
+
+explain
+
+and generate evidence-backed intelligence.
+
+The AI layer must NOT:
+
+make buy/sell decisions
+
+own scoring
+
+change deterministic outputs
+
+invent facts
+
+hallucinate explanations
+
+The AI should behave as:
+
+> Institutional equity research assistant
+
+NOT:
+
+> Stock predictor
+
+Core philosophy:
+
+Rules decide.
+
+AI explains.
+
+---
+
+# Golden Architecture Rule
+
+AI should NEVER compute score.
+
+Deterministic engine computes score.
+
+AI only explains:
+
+why score changed
+
+what materially changed
+
+what risks exist
+
+what management narrative shifted
+
+what users should monitor
+
+This is non-negotiable.
+
+---
+
+# Recommended Hybrid AI Architecture
+
+Build 3-tier intelligence.
+
+Layer 1:
+Rules Engine
+
+Layer 2:
+Local LLM
+
+Layer 3:
+Premium LLM fallback
+
+This architecture minimizes cost.
+
+Maximizes reliability.
+
+---
+
+# Layer 1 — Deterministic Engine
+
+This should handle:
+
+100% of scoring
+
+100% calculations
+
+100% ratios
+
+100% signal detection
+
+Examples:
+
+Debt reduced
+
+Promoter holding increased
+
+Margin expanded
+
+Price reclaimed 200 DMA
+
+Revenue growth accelerated
+
+No LLM required.
+
+Rules only.
+
+---
+
+# Layer 2 — Local LLM (Default AI)
+
+Purpose:
+
+Cheap scalable reasoning.
+
+This should power:
+
+daily app intelligence.
+
+Recommended tasks:
+
+filing summarization
+
+earnings transcript summarization
+
+management tone extraction
+
+narrative shift detection
+
+timeline generation
+
+risk explanation
+
+“What changed?” summaries
+
+company comparison
+
+signal explanation
+
+default Q&A
+
+This should handle:
+
+~85–90% traffic.
+
+---
+
+# Recommended Local Models
+
+Preferred order:
+
+1. Qwen 3
+
+Best balance:
+quality vs cost
+
+Excellent structured reasoning.
+
+Strong finance capability.
+
+---
+
+2. DeepSeek
+
+Strong analytical reasoning.
+
+Useful for:
+
+financial interpretation.
+
+---
+
+3. Llama 3.3
+
+Good fallback.
+
+Stable.
+
+Reliable.
+
+---
+
+4. Mistral
+
+Fast inference.
+
+Useful for lighter summarization.
+
+---
+
+# Model Routing Strategy
+
+Never use one model for everything.
+
+Build routing.
+
+Example:
+
+Simple summarization:
+cheap model
+
+Complex reasoning:
+stronger local model
+
+Premium analysis:
+paid model
+
+---
+
+## Routing Example
+
+Task:
+Summarize filing
+
+Model:
+small local model
+
+Task:
+Detect management narrative change
+
+Model:
+mid-sized reasoning model
+
+Task:
+Deep premium analysis
+
+Model:
+paid API
+
+---
+
+# Layer 3 — Premium LLM (Fallback Only)
+
+Purpose:
+
+High-quality reasoning.
+
+Use sparingly.
+
+Only trigger when:
+
+high ambiguity
+
+contradictory signals
+
+premium users
+
+deep-dive requests
+
+multi-company comparison
+
+special situations
+
+complex corporate actions
+
+Examples:
+
+merger impact
+
+capital allocation quality
+
+management credibility analysis
+
+multi-year business transition
+
+---
+
+# Premium Model Trigger Rules
+
+Do NOT automatically call premium model.
+
+Trigger only if:
+
+confidence < threshold
+
+OR
+
+reasoning complexity high
+
+OR
+
+user explicitly requests deep analysis
+
+OR
+
+premium subscription tier
+
+This massively reduces cost.
+
+---
+
+# AI Context Engineering
+
+Never give raw company data blindly.
+
+Create structured context.
+
+Bad approach:
+
+Entire annual report.
+
+Entire transcript.
+
+Too noisy.
+
+Expensive.
+
+---
+
+Good approach:
+
+Curated evidence package.
+
+Example context:
+
+Company:
+CG Power
+
+Signals:
+
+* promoter changed
+* EBITDA improved
+* debt reduced 18%
+* price above 200 DMA
+
+Transcript changes:
+Old:
+“challenging demand environment”
+
+New:
+“strong order visibility”
+
+Risks:
+
+* valuation elevated
+
+Then ask model to reason.
+
+This improves quality massively.
+
+---
+
+# AI Context Builder Service
+
+Create pre-processed context.
+
+Input:
+
+Raw company data.
+
+Output:
+
+Structured intelligence packet.
+
+Example:
+
+{
+company_summary
+
+key_financial_changes
+
+top_positive_signals
+
+top_negative_signals
+
+filing_events
+
+management_tone_changes
+
+valuation_summary
+
+sector_context
+
+confidence
+}
+
+Feed this to LLM.
+
+Never raw dumps.
+
+---
+
+# Prompting Framework
+
+Use strict prompting.
+
+Avoid open-ended prompts.
+
+---
+
+## Master Prompt Template
+
+You are an institutional-grade equity research assistant.
+
+Your job is to explain material business change.
+
+Do not provide investment advice.
+
+Do not recommend buy or sell.
+
+Only explain evidence-backed changes.
+
+Analyze:
+
+1. What materially changed?
+2. Why turnaround score changed?
+3. Key positives
+4. Key risks
+5. Management narrative shift
+6. What investors should monitor next
+
+Rules:
+
+Use only supplied evidence.
+
+Never invent facts.
+
+Never speculate.
+
+Cite evidence.
+
+If evidence weak:
+say uncertainty is high.
+
+Tone:
+professional
+neutral
+high trust
+
+---
+
+# Narrative Shift Detection (Huge Moat)
+
+This feature is extremely valuable.
+
+Objective:
+
+Detect language change in management commentary.
+
+Example:
+
+OLD transcript:
+
+“temporary weakness”
+
+“pricing pressure”
+
+“challenging market”
+
+NEW transcript:
+
+“capacity expansion”
+
+“demand visibility”
+
+“strong order pipeline”
+
+This often happens BEFORE numbers improve.
+
+---
+
+## Narrative Shift Pipeline
+
+Input:
+
+Last 8 earnings transcripts.
+
+Process:
+
+Chunk transcript.
+
+Embed.
+
+Compare semantic similarity.
+
+Extract topic shifts.
+
+Detect sentiment trend.
+
+Generate:
+
+positive shift
+
+negative shift
+
+neutral
+
+---
+
+## Output Example
+
+Management narrative improved.
+
+Key shift:
+
+Earlier management emphasized:
+
+* liquidity challenges
+* weak demand
+
+Current management emphasizes:
+
+* capacity expansion
+* improving order visibility
+* margin expansion
+
+Confidence:
+84%
+
+---
+
+# Retrieval-Augmented Generation (RAG)
+
+Mandatory.
+
+Never rely on model memory.
+
+Always retrieve evidence.
+
+Sources:
+
+earnings transcripts
+
+exchange filings
+
+annual reports
+
+news
+
+financial signals
+
+historical scores
+
+---
+
+# Recommended RAG Architecture
+
+Chunk size:
+500–1000 tokens
+
+Metadata:
+
+company
+
+quarter
+
+document type
+
+date
+
+importance
+
+topic
+
+Store embeddings.
+
+Use semantic retrieval.
+
+Retrieve only:
+
+top relevant chunks.
+
+Never entire documents.
+
+---
+
+# Explainability Engine
+
+Every explanation must be grounded.
+
+Bad output:
+
+“This company looks promising.”
+
+Reject.
+
+Good output:
+
+Turnaround score increased from 68 to 76 because:
+
+1. EBITDA margin improved from 4% to 9%.
+
+2. Debt reduced 18%.
+
+3. Management commentary shifted toward expansion.
+
+Risks:
+
+receivables remain elevated.
+
+This builds trust.
+
+---
+
+# AI Feature Modules
+
+Build separate AI modules.
+
+1.
+
+Filing Analyzer
+
+Purpose:
+extract events
+
+Example:
+
+promoter change
+
+auditor resignation
+
+fundraise
+
+merger
+
+board changes
+
+---
+
+2.
+
+Transcript Intelligence
+
+Purpose:
+detect narrative shifts.
+
+---
+
+3.
+
+Risk Narrator
+
+Purpose:
+explain risks simply.
+
+---
+
+4.
+
+Score Explainer
+
+Purpose:
+explain why score changed.
+
+---
+
+5.
+
+What Changed Engine
+
+Purpose:
+timeline generation.
+
+---
+
+6.
+
+Sector Intelligence
+
+Purpose:
+understand macro tailwinds.
+
+Example:
+
+railways
+
+power
+
+PLI
+
+manufacturing
+
+---
+
+# AI Output Constraints
+
+Never say:
+
+“next multibagger”
+
+“guaranteed upside”
+
+“target price”
+
+“must buy”
+
+Avoid hype.
+
+Always remain evidence-backed.
+
+---
+
+# Cost Optimization Strategy
+
+Critical for scaling.
+
+Precompute intelligence.
+
+Do NOT run LLM live every time.
+
+Bad:
+
+User opens stock page
+→ LLM inference
+
+Expensive.
+
+Good:
+
+Night batch processing.
+
+Pre-generate:
+
+summary
+
+score explanation
+
+risk explanation
+
+timeline
+
+Store output.
+
+Serve instantly.
+
+Only run live inference when:
+
+user asks custom question.
+
+---
+
+# User Query Intelligence
+
+Example user asks:
+
+“Why did turnaround score rise?”
+
+Local model first.
+
+If confidence low:
+
+premium fallback.
+
+---
+
+# AI Memory Layer
+
+Store:
+
+previous explanations
+
+prior risks
+
+prior score changes
+
+historical reasoning
+
+This enables:
+
+“What changed since last quarter?”
+
+Very sticky feature.
+
+---
+
+# Final Non-Negotiable Rule
+
+AI must feel:
+
+trustworthy
+
+conservative
+
+analytical
+
+calm
+
+evidence-backed
+
+The user should feel:
+
+> This app thinks like an analyst.
+
+Not:
+
+> This app behaves like finance social media.
+# BUILD SPECIFICATION — TURNAROUND / RE-RATING DETECTOR ENGINE (PART 4)
+
+# Objective of Product Layer
+
+Transform complex financial intelligence into:
+
+simple
+
+explainable
+
+trustworthy
+
+actionable understanding.
+
+The interface must answer:
+
+> Why should I care about this stock?
+
+within 5 seconds.
+
+The UI must avoid:
+
+indicator overload
+
+technical jargon overload
+
+AI fluff
+
+unexplained scores
+
+financial complexity
+
+The user should feel:
+
+> I understand what changed.
+
+not:
+
+> I am overwhelmed.
+
+---
+
+# Product Philosophy
+
+Do not build:
+
+another screener.
+
+Do not build:
+
+another charting app.
+
+Build:
+
+> Company Change Intelligence
+
+The product experience should revolve around:
+
+change detection
+
+re-rating
+
+business inflection
+
+risk visibility
+
+institutional-quality explanations
+
+---
+
+# CORE FEATURE NAME
+
+Recommended naming:
+
+### Re-Rating Detector ⭐
+
+Alternative names:
+
+Turnaround Radar
+
+What Changed?
+
+Business Inflection Engine
+
+Corporate Change Intelligence
+
+Hidden Compounder Radar
+
+Special Situations AI
+
+Preferred:
+
+### Re-Rating Detector
+
+Reason:
+
+Most multibaggers come from:
+
+re-rating.
+
+Professional sounding.
+
+Premium sounding.
+
+Credible.
+
+---
+
+# Main User Flow
+
+Home Feed
+↓
+High Signal Stocks
+↓
+Stock Intelligence Page
+↓
+What Changed Timeline
+↓
+Deep Analysis
+↓
+Alerts / Watchlist
+
+Simple.
+
+Fast.
+
+Minimal friction.
+
+---
+
+# SCREEN 1 — HOME FEED
+
+Purpose:
+
+Surface strongest opportunities.
+
+Do NOT show all stocks.
+
+Curated intelligence only.
+
+---
+
+## Section 1
+
+### Re-Rating Candidates
+
+Example Card:
+
+CG Power
+
+Turnaround Score:
+86
+
+Confidence:
+High
+
+Signals:
+
+* promoter quality improved
+
+* EBITDA improving
+
+* debt falling
+
+* railway demand growth
+
+Risk:
+
+valuation elevated
+
+Score Change:
++12 this quarter
+
+CTA:
+
+See Why
+
+---
+
+## Section 2
+
+### Early Signals
+
+Purpose:
+
+Stocks before consensus.
+
+Examples:
+
+score:
+55–70
+
+Messaging:
+
+> Early improvement signals detected.
+
+---
+
+## Section 3
+
+### Risk Rising
+
+Purpose:
+
+Protect users.
+
+Examples:
+
+high score deterioration.
+
+Signals:
+
+auditor resignation
+
+pledge increase
+
+margin collapse
+
+management exit
+
+This builds trust massively.
+
+Users love apps that warn.
+
+---
+
+# SCREEN 2 — STOCK INTELLIGENCE PAGE
+
+This becomes your moat screen.
+
+---
+
+## Top Section
+
+Company Name
+
+Sector
+
+Market Cap
+
+---
+
+### Turnaround Score
+
+Example:
+
+84
+
+Confidence:
+High
+
+Status:
+
+Strong Re-Rating Candidate
+
+---
+
+## Score Trend
+
+Show:
+
+6 month score movement.
+
+Example:
+
+52 → 61 → 69 → 77 → 84
+
+This helps users see change.
+
+Not static quality.
+
+---
+
+## Why Score Changed
+
+Most important section.
+
+Example:
+
+Turnaround score increased by 14 points this quarter.
+
+Reasons:
+
+* EBITDA margin improved
+
+* promoter stake increased
+
+* debt reduced
+
+* order book expanded
+
+Risks:
+
+* valuation premium increasing
+
+This becomes highly sticky.
+
+---
+
+# SCREEN 3 — WHAT CHANGED? TIMELINE ⭐
+
+This is likely your killer feature.
+
+Timeline-based intelligence.
+
+Example:
+
+2020
+
+Negative governance disclosure
+
+↓
+
+2021
+
+New promoter acquired 54%
+
+↓
+
+2022
+
+Debt restructuring completed
+
+↓
+
+2023
+
+Margins turned positive
+
+↓
+
+2024
+
+Order book growth accelerated
+
+↓
+
+2025
+
+Railway business expanding
+
+Users understand stories.
+
+Humans think in narratives.
+
+This feature will be addictive.
+
+---
+
+# SCREEN 4 — SIGNAL BREAKDOWN
+
+Simple scoring breakdown.
+
+Avoid complexity.
+
+Example:
+
+Governance
+88
+
+Financial Recovery
+84
+
+Special Situation
+92
+
+Valuation
+71
+
+Business Relevance
+86
+
+Momentum
+65
+
+Risk
+Low
+
+Tap any section
+→ explanation.
+
+---
+
+# SCREEN 5 — RISK PAGE
+
+Massive trust builder.
+
+Purpose:
+
+Explain:
+
+Why this may fail.
+
+Example:
+
+Risks:
+
+Receivables increasing
+
+Valuation expensive
+
+Sector cyclicality
+
+Dependency on government capex
+
+Management execution risk
+
+Never hide risks.
+
+This differentiates you.
+
+---
+
+# SCREEN 6 — AI ANALYST CHAT
+
+Purpose:
+
+Natural language interface.
+
+Examples:
+
+Why score increased?
+
+Compare with peers
+
+What changed since last quarter?
+
+Explain risks simply
+
+What management changed?
+
+Is valuation stretched?
+
+Do NOT let chatbot free roam.
+
+Use retrieval only.
+
+Grounded responses.
+
+---
+
+# SCREEN 7 — COMPARE MODE
+
+Huge premium feature.
+
+Compare:
+
+2–4 companies.
+
+Example:
+
+CG Power vs Siemens vs ABB
+
+Comparison:
+
+governance
+
+margin trend
+
+debt
+
+valuation
+
+management quality
+
+narrative shift
+
+score trajectory
+
+Retail investors love comparisons.
+
+---
+
+# SCREEN 8 — SMART ALERTS ⭐
+
+Very sticky.
+
+Examples:
+
+Turnaround score increased 10+
+
+Promoter stake changed
+
+Debt reduced
+
+Auditor resigned
+
+Management changed
+
+Narrative shifted positive
+
+Valuation overheated
+
+Users return daily.
+
+---
+
+# ALERT EXAMPLES
+
+Positive Alert:
+
+CG Power score rose from 74 → 81
+
+Why?
+
+* debt reduced
+
+* EBITDA improved
+
+* management commentary improved
+
+---
+
+Risk Alert:
+
+Warning:
+
+Auditor resigned.
+
+Governance score dropped.
+
+Confidence reduced.
+
+---
+
+# PERSONALIZATION ENGINE
+
+Recommended:
+
+User preference learning.
+
+Track:
+
+sectors followed
+
+market cap preference
+
+risk appetite
+
+style
+
+Examples:
+
+turnaround investor
+
+compounder investor
+
+deep value investor
+
+momentum investor
+
+Customize feed.
+
+---
+
+# UX PRINCIPLES
+
+Must feel:
+
+premium
+
+minimal
+
+fast
+
+institutional
+
+Avoid:
+
+too many numbers
+
+too much red/green
+
+financial jargon overload
+
+social-media vibe
+
+noise
+
+---
+
+# VISUAL LANGUAGE
+
+Good:
+
+calm
+
+clean
+
+confidence-oriented
+
+evidence-backed
+
+Bad:
+
+casino investing aesthetics
+
+rocket emojis
+
+100x messaging
+
+fear-of-missing-out
+
+Avoid “BUY NOW” vibe.
+
+---
+
+# GAMIFICATION (Subtle Only)
+
+Good:
+
+track score evolution
+
+watchlist improvement
+
+signal alerts
+
+timeline progress
+
+Bad:
+
+badges
+
+loot-box feeling
+
+social investing spam
+
+leaderboards
+
+---
+
+# Premium Monetization
+
+Free Tier:
+
+limited stocks
+
+basic score
+
+top signals
+
+---
+
+Premium Tier:
+
+deep analysis
+
+AI analyst
+
+timeline intelligence
+
+comparison mode
+
+custom alerts
+
+portfolio intelligence
+
+quarterly change tracking
+
+premium reasoning
+
+---
+
+# Killer Premium Feature ⭐⭐⭐
+
+Portfolio Re-Rating Engine
+
+User portfolio:
+
+Analyze:
+
+Which holdings improving?
+
+Which deteriorating?
+
+Which risky?
+
+Which becoming expensive?
+
+Example:
+
+Portfolio Health:
+72
+
+Biggest positive:
+
+XYZ improving margins.
+
+Biggest concern:
+
+ABC governance risk increased.
+
+This is very sticky.
+
+---
+
+# Roadmap
+
+V1
+
+Nifty 500
+
+core scoring
+
+what changed
+
+basic AI
+
+alerts
+
+---
+
+V2
+
+portfolio intelligence
+
+compare mode
+
+deeper AI
+
+premium reasoning
+
+---
+
+V3
+
+predictive early-warning engine
+
+institutional dashboard
+
+custom strategy builder
+
+sector intelligence
+
+watchlist ranking
+
+---
+
+# Final Product Goal
+
+The user should feel:
+
+> This app helps me understand businesses before consensus.
+
+NOT:
+
+> This app is gambling on stocks.
+
+If trust is achieved:
+
+retention becomes very high.
+
+
+# BUILD SPECIFICATION — TURNAROUND / RE-RATING DETECTOR ENGINE (PART 5)
+
+# Objective of This Document
+
+Define:
+
+practical implementation roadmap
+
+MVP scope
+
+team structure
+
+timeline
+
+infra decisions
+
+cost optimization
+
+technical priorities
+
+what NOT to build first
+
+The goal:
+
+ship quickly
+
+validate demand
+
+learn from users
+
+iterate fast
+
+without overbuilding.
+
+---
+
+# Guiding Principle
+
+Build:
+
+minimum lovable product
+
+NOT
+
+minimum possible product.
+
+Users must feel:
+
+> Wow, this is genuinely useful.
+
+in first interaction.
+
+---
+
+# What NOT To Build First
+
+Do NOT build:
+
+international stocks
+
+crypto
+
+forex
+
+advanced charting
+
+social investing
+
+prediction engine
+
+broker integration
+
+community feed
+
+backtesting platform
+
+AI buy/sell signals
+
+technical analysis overload
+
+Why?
+
+These dilute focus.
+
+Your wedge is:
+
+business intelligence.
+
+---
+
+# The Core Wedge
+
+Your first product should solve:
+
+> Tell me what changed in this business.
+
+Everything else secondary.
+
+This creates:
+
+high trust
+
+high retention
+
+strong differentiation
+
+premium willingness.
+
+---
+
+# V1 (0–2 Months)
+
+Objective:
+
+Get first usable version live.
+
+Target:
+
+Nifty 100 only.
+
+Why?
+
+Cleaner data.
+
+Higher trust.
+
+Less noise.
+
+Faster iteration.
+
+---
+
+## V1 Features
+
+Only build:
+
+### 1. Re-Rating Score
+
+Simple deterministic score.
+
+5 pillars only:
+
+Governance
+
+Financial Inflection
+
+Special Situation
+
+Momentum
+
+Risk
+
+Avoid valuation in V1.
+
+Harder than expected.
+
+---
+
+### 2. What Changed Timeline ⭐
+
+This is your killer feature.
+
+Example:
+
+Q1:
+debt reduced
+
+Q2:
+EBITDA positive
+
+Q3:
+promoter buying
+
+Q4:
+capacity expansion
+
+This alone creates huge perceived value.
+
+---
+
+### 3. Stock Intelligence Page
+
+Only essential sections:
+
+score
+
+top positives
+
+top risks
+
+timeline
+
+AI summary
+
+Nothing else.
+
+Minimal UI.
+
+---
+
+### 4. AI Summary
+
+Precomputed.
+
+Night batch.
+
+Not real-time.
+
+Example:
+
+Key changes:
+
+debt reduced
+
+margins improved
+
+management commentary positive
+
+Risks:
+
+valuation rising
+
+Do NOT build chat first.
+
+Too expensive.
+
+---
+
+### 5. Smart Alerts
+
+Only 5 alerts:
+
+score increase
+
+score decrease
+
+promoter change
+
+auditor change
+
+major financial improvement
+
+Enough for V1.
+
+---
+
+# Suggested V1 Tech Stack
+
+Frontend:
+
+Next.js
+
+Backend:
+
+FastAPI
+
+DB:
+
+Postgres
+
+Analytics:
+
+BigQuery
+
+Queue:
+
+Pub/Sub
+
+Object Storage:
+
+Cloud Storage
+
+Orchestration:
+
+Cloud Composer
+or
+simple cron initially
+
+Embeddings:
+
+pgvector
+
+Inference:
+
+Local LLM
+
+Hosting:
+
+Cloud Run
+
+Why?
+
+Cheap.
+
+Scalable.
+
+Simple.
+
+---
+
+# Suggested V1 Architecture
+
+Night Batch Job
+
+↓
+
+Ingest financials
+
+↓
+
+Extract signals
+
+↓
+
+Compute score
+
+↓
+
+Generate AI summary
+
+↓
+
+Store results
+
+↓
+
+Serve instantly
+
+This is critical.
+
+Avoid live AI inference.
+
+Too expensive.
+
+---
+
+# V1 User Experience
+
+User opens stock.
+
+Should instantly see:
+
+Turnaround Score:
+78
+
+What Changed:
+
+* debt reduced
+
+* EBITDA positive
+
+* management optimistic
+
+Risks:
+
+* valuation elevated
+
+Done.
+
+No complexity.
+
+---
+
+# Success Metric For V1
+
+Not MAU.
+
+Not downloads.
+
+Track:
+
+### weekly repeat users
+
+Because this product is:
+
+habit + trust.
+
+Good metric:
+
+users returning weekly.
+
+---
+
+# V2 (2–6 Months)
+
+Objective:
+
+Increase stickiness.
+
+---
+
+## Add Portfolio Intelligence ⭐
+
+Huge value.
+
+Analyze user portfolio.
+
+Questions:
+
+Which holdings improving?
+
+Which deteriorating?
+
+Which risky?
+
+Which expensive?
+
+Example:
+
+Portfolio Health:
+74
+
+Best improving stock:
+XYZ
+
+Biggest concern:
+ABC
+
+This becomes addictive.
+
+---
+
+## Add Compare Mode
+
+Example:
+
+ABB vs Siemens vs CG Power
+
+Explain differences.
+
+Premium feature.
+
+---
+
+## Add AI Analyst Chat
+
+Now add chat.
+
+Grounded only.
+
+Questions:
+
+Why score increased?
+
+Compare peers
+
+What changed?
+
+Explain risks
+
+Never free GPT mode.
+
+Always retrieval grounded.
+
+---
+
+## Add Sector Intelligence
+
+Example:
+
+Capital goods sector improving because:
+
+government capex
+
+power demand
+
+railway expansion
+
+This adds context.
+
+---
+
+# V3 (6–12 Months)
+
+Objective:
+
+Moat expansion.
+
+---
+
+## Predictive Early Signals
+
+Very hard.
+
+But valuable.
+
+Detect:
+
+improvement before visible.
+
+Example:
+
+narrative improving
+
+hiring increasing
+
+capacity expansion
+
+promoter activity
+
+before earnings improve.
+
+---
+
+## Institutional Dashboard
+
+For advanced investors.
+
+Screen:
+
+high score changes
+
+fresh signals
+
+special situations
+
+governance shifts
+
+---
+
+## Watchlist Ranking
+
+Daily ranking.
+
+Best improving businesses.
+
+Most deteriorating.
+
+Very sticky.
+
+---
+
+# Team Structure
+
+If solo founder:
+
+Enough initially.
+
+---
+
+## Phase 1
+
+1 Backend Engineer
+(you)
+
+1 Frontend Engineer
+
+1 Product-minded AI engineer
+
+Can even be contractors.
+
+---
+
+## Phase 2
+
+Add:
+
+data engineer
+
+quant/research analyst
+
+UX designer
+
+---
+
+# Cost Strategy
+
+Biggest startup killer:
+
+AI cost explosion.
+
+---
+
+## Wrong Architecture
+
+User opens stock
+
+↓
+
+LLM inference
+
+↓
+
+every request
+
+Very expensive.
+
+---
+
+## Correct Architecture
+
+Night batch
+
+↓
+
+Precompute intelligence
+
+↓
+
+serve cached results
+
+90% cheaper.
+
+Only custom questions:
+
+live inference.
+
+---
+
+# Estimated Monthly Cost
+
+Early stage:
+
+100–500 users
+
+Very manageable.
+
+Cloud:
+$50–200
+
+Inference:
+cheap local
+
+Storage:
+small
+
+Can stay lean.
+
+---
+
+# Biggest Risks
+
+1.
+
+Overengineering
+
+Avoid.
+
+Ship ugly.
+
+Learn.
+
+---
+
+2.
+
+Too much AI
+
+Keep deterministic core.
+
+---
+
+3.
+
+Complex UI
+
+Simple wins.
+
+---
+
+4.
+
+Too many indicators
+
+Users confused.
+
+---
+
+5.
+
+Weak explainability
+
+Users leave.
+
+---
+
+# Recommended Launch Positioning
+
+Bad:
+
+AI stock picker
+
+next multibagger detector
+
+Good:
+
+> Understand what changed in a business before consensus.
+
+OR
+
+> Institutional-quality business intelligence for retail investors.
+
+This sounds premium.
+
+High trust.
+
+Harder to dismiss.
+
+---
+
+# Final Founder Advice
+
+Do not try to impress users with complexity.
+
+Impress them with:
+
+clarity
+
+speed
+
+trust
+
+explainability
+
+If a user says:
+
+> I finally understand why this stock changed.
+
+You are winning.
+
+# BUILD SPECIFICATION — TURNAROUND / RE-RATING DETECTOR ENGINE (PART 6)
+
+# Objective
+
+Validate whether the Re-Rating Detector has predictive power.
+
+Questions to answer:
+
+1. Does the score identify improving businesses early?
+
+2. Do high-scoring companies outperform?
+
+3. Does the framework reduce blowups?
+
+4. Which signals matter most?
+
+5. Which combinations produce strongest outcomes?
+
+6. What score threshold works best?
+
+7. Can the engine detect rerating BEFORE consensus?
+
+The goal is NOT:
+
+perfect prediction.
+
+The goal is:
+
+probabilistic edge.
+
+---
+
+# Most Important Rule
+
+NO FUTURE DATA LEAKAGE
+
+This is non-negotiable.
+
+The system must simulate:
+
+> What would the engine know at that exact historical moment?
+
+Example:
+
+Date:
+March 2020
+
+Only data available by:
+
+March 2020
+
+allowed.
+
+Do NOT use:
+
+FY2021 annual reports
+
+future transcript information
+
+future restated data
+
+future promoter activity
+
+future revisions
+
+This is called:
+
+point-in-time correctness.
+
+Without this:
+
+backtest becomes fake.
+
+---
+
+# Time Horizon
+
+Recommended:
+
+15–20 years.
+
+Reason:
+
+Need multiple market cycles.
+
+Include:
+
+bull markets
+
+bear markets
+
+crashes
+
+recoveries
+
+rate cycles
+
+commodity cycles
+
+COVID
+
+GFC
+
+sector booms
+
+sector collapses
+
+---
+
+# Stock Universe
+
+Start:
+
+Nifty 500 only.
+
+Reason:
+
+better data quality
+
+less manipulation
+
+survivorship risk lower
+
+institutional coverage
+
+Later:
+
+expand to:
+
+small cap universe.
+
+---
+
+# Survivorship Bias Prevention
+
+Critical.
+
+Do NOT use:
+
+current Nifty 500 constituents only.
+
+Wrong.
+
+Need:
+
+historical constituents.
+
+Include:
+
+delisted companies
+
+failed businesses
+
+frauds
+
+bankrupt companies
+
+Why?
+
+Otherwise:
+
+system looks artificially good.
+
+Example:
+
+Yes Bank
+
+DHFL
+
+Vakrangee
+
+Reliance Communications
+
+must exist in test.
+
+---
+
+# Backtest Frequency
+
+Recommended:
+
+Quarterly.
+
+Reason:
+
+Business change is quarterly.
+
+Not daily.
+
+Do:
+
+Quarter-end rebalance.
+
+Example:
+
+March 31
+
+June 30
+
+September 30
+
+December 31
+
+At each rebalance:
+
+compute score.
+
+Rank companies.
+
+Freeze ranking.
+
+Measure future returns.
+
+---
+
+# Point-in-Time Data Architecture
+
+Every table must include:
+
+effective_date
+
+availability_date
+
+This is huge.
+
+Example:
+
+Quarter ended:
+March 31
+
+Result announced:
+May 12
+
+Engine cannot use data before:
+
+May 12
+
+Correct implementation:
+
+date_available
+
+must be respected.
+
+---
+
+# Historical Simulation Process
+
+Step 1
+
+Choose historical date.
+
+Example:
+
+Q1 2014.
+
+---
+
+Step 2
+
+Only load historical data available by that date.
+
+---
+
+Step 3
+
+Run signal extraction.
+
+---
+
+Step 4
+
+Generate scores.
+
+---
+
+Step 5
+
+Rank companies.
+
+---
+
+Step 6
+
+Freeze portfolio.
+
+---
+
+Step 7
+
+Track performance:
+
+6 months
+
+12 months
+
+24 months
+
+36 months
+
+---
+
+# Core Evaluation Framework
+
+You are testing:
+
+> score predictive ability.
+
+Not trading strategy.
+
+This distinction matters.
+
+---
+
+# Primary Metrics
+
+## 1. Forward Returns by Score Bucket ⭐
+
+Create buckets:
+
+0–20
+
+20–40
+
+40–60
+
+60–80
+
+80–100
+
+Measure:
+
+future CAGR.
+
+Expectation:
+
+higher score
+→ higher returns.
+
+Example desired pattern:
+
+0–20:
+6%
+
+20–40:
+9%
+
+40–60:
+12%
+
+60–80:
+17%
+
+80–100:
+24%
+
+Monotonic improvement preferred.
+
+---
+
+# 2. Hit Rate
+
+Question:
+
+How often high scores work?
+
+Definition:
+
+Score >80
+
+Outcome:
+
+2x return within 3 years.
+
+Metric:
+
+percentage.
+
+Example:
+
+42%
+
+Good signal.
+
+---
+
+# 3. Drawdown Analysis ⭐
+
+Very important.
+
+Question:
+
+Does system reduce disasters?
+
+Measure:
+
+max drawdown.
+
+Expectation:
+
+high-score companies
+fall less.
+
+Example:
+
+Market:
+-45%
+
+High-score basket:
+-28%
+
+Huge win.
+
+---
+
+# 4. Blowup Avoidance
+
+Question:
+
+Does system avoid frauds?
+
+Track:
+
+companies losing >70%.
+
+Expectation:
+
+high-score bucket
+has fewer disasters.
+
+Critical trust metric.
+
+---
+
+# 5. Risk-Adjusted Returns
+
+Calculate:
+
+Sharpe Ratio
+
+Sortino Ratio
+
+Calmar Ratio
+
+Why?
+
+Not enough to outperform.
+
+Need smoother outcomes.
+
+---
+
+# 6. Alpha vs Benchmark
+
+Compare against:
+
+Nifty 50
+
+Nifty 500
+
+Smallcap index
+
+Question:
+
+Did system outperform?
+
+Over:
+
+3 years
+
+5 years
+
+10 years
+
+---
+
+# Signal Attribution Testing ⭐⭐⭐
+
+Massive insight source.
+
+Question:
+
+Which signals matter most?
+
+Test independently.
+
+Example:
+
+Promoter change
+
+Debt reduction
+
+Margin expansion
+
+Narrative shift
+
+Momentum
+
+Valuation mismatch
+
+Find:
+
+predictive contribution.
+
+Example result:
+
+Promoter change:
+strong
+
+Momentum:
+medium
+
+Narrative shift:
+very strong
+
+Now improve weights.
+
+---
+
+# Combination Testing
+
+This is where alpha usually appears.
+
+Single signals weak.
+
+Combinations powerful.
+
+Example:
+
+Debt reduction only:
+weak.
+
+Debt reduction
++
+margin expansion
++
+promoter buying
+
+very powerful.
+
+Test:
+
+signal combinations.
+
+---
+
+# Weight Optimization
+
+Do NOT overfit.
+
+Very important.
+
+Bad approach:
+
+optimize perfectly to history.
+
+Danger:
+
+future breaks.
+
+Good approach:
+
+simple robust weights.
+
+Example:
+
+Governance:
+25%
+
+Financial:
+20%
+
+Risk:
+10%
+
+Keep simple.
+
+Stable beats optimized.
+
+---
+
+# Rolling Validation Framework
+
+Train:
+
+2010–2017
+
+Test:
+
+2018–2020
+
+Then:
+
+Train:
+2010–2020
+
+Test:
+2021–2023
+
+This prevents overfitting.
+
+Called:
+
+walk-forward validation.
+
+Mandatory.
+
+---
+
+# Statistical Significance Testing
+
+Test:
+
+Is alpha real?
+
+Methods:
+
+t-test
+
+information coefficient
+
+rank correlation
+
+decile spread analysis
+
+bootstrapping
+
+Avoid randomness.
+
+---
+
+# False Positive Analysis
+
+Study failures.
+
+Example:
+
+Score:
+88
+
+Stock crashed.
+
+Question:
+
+Why?
+
+Create:
+
+Failure Database.
+
+Reasons:
+
+fraud
+
+macro collapse
+
+overvaluation
+
+customer concentration
+
+execution failure
+
+This improves engine.
+
+---
+
+# Explainability Validation
+
+Question:
+
+Do explanations match reality?
+
+Randomly sample:
+
+200 historical cases.
+
+Human review:
+
+Was reasoning sensible?
+
+No hallucinations?
+
+---
+
+# Bias Checks
+
+Avoid:
+
+Lookahead bias
+
+Survivorship bias
+
+Selection bias
+
+Data snooping
+
+Overfitting
+
+These destroy finance systems.
+
+---
+
+# Simulation Outputs
+
+Create dashboard:
+
+Top score performance
+
+Bottom score performance
+
+Hit rate
+
+Max drawdown
+
+Risk metrics
+
+Signal importance
+
+Failure reasons
+
+Decile performance
+
+Time-period performance
+
+Sector performance
+
+---
+
+# Success Criteria
+
+V1 acceptable:
+
+High-score basket
+beats market by:
+
+5–8% annually.
+
+Good.
+
+---
+
+Strong result:
+
+10–15% excess CAGR.
+
+Excellent.
+
+---
+
+Exceptional:
+
+with lower drawdown.
+
+Very rare.
+
+---
+
+# Final Rule
+
+Do NOT trust beautiful backtests.
+
+Trust:
+
+simple
+
+explainable
+
+robust
+
+repeatable
+
+systems.
+
+If a simple score works across:
+
+2008
+
+2013
+
+2020
+
+2022
+
+2025
+
+Then confidence becomes very high.
+
+
+# BUILD SPECIFICATION — TURNAROUND / RE-RATING DETECTOR ENGINE (PART 7)
+
+# Objective
+
+Define:
+
+1. Exact Indian market data sources
+2. Cheapest reliable implementation
+3. Historical dataset strategy
+4. What to buy vs scrape vs build
+5. Data quality architecture
+6. Cost optimization
+
+Goal:
+
+Institutional-grade quality
+
+at startup budget.
+
+---
+
+# Data Philosophy
+
+Not all data should be treated equally.
+
+Categorize into:
+
+Tier 1:
+Mission critical
+
+Tier 2:
+Important
+
+Tier 3:
+Nice-to-have
+
+Build in phases.
+
+Do NOT buy expensive APIs too early.
+
+---
+
+# TIER 1 DATA (MANDATORY)
+
+Without this:
+
+feature cannot work.
+
+Need from Day 1.
+
+---
+
+# 1. Historical Financial Data ⭐⭐⭐
+
+Purpose:
+
+Financial inflection detection.
+
+Needed:
+
+quarterly
+
+annual
+
+ratios
+
+debt
+
+cash flow
+
+promoter holding
+
+pledging
+
+---
+
+## Best Sources (India)
+
+### Option 1 — Cheapest + Best Combination
+
+[Screener.in](https://www.screener.in?utm_source=chatgpt.com)
+
+Use for:
+
+historical financials
+
+ratios
+
+quarterly data
+
+pros:
+cheap
+
+high coverage
+
+clean data
+
+good structure
+
+cons:
+scraping limitations
+
+not official API.
+
+---
+
+### Option 2 — Production Grade
+
+[Trendlyne](https://trendlyne.com?utm_source=chatgpt.com)
+
+Pros:
+
+strong financial data
+
+shareholding
+
+pledges
+
+corporate actions
+
+historical data
+
+Cons:
+
+costly.
+
+---
+
+### Option 3 — Best Long-Term
+
+[Tickertape Developer APIs](https://ttape.in/apis?utm_source=chatgpt.com)
+
+Pros:
+
+developer focused
+
+clean integration
+
+Cons:
+
+coverage may vary.
+
+---
+
+### Recommended Strategy
+
+Start:
+
+Screener
+
+Later:
+
+Blend with paid APIs.
+
+Never depend on one source.
+
+Build:
+
+source confidence score.
+
+---
+
+# 2. Exchange Filings Data ⭐⭐⭐⭐
+
+This is your hidden moat.
+
+Very underutilized.
+
+Purpose:
+
+promoter change
+
+auditor resignation
+
+fundraise
+
+merger
+
+board change
+
+governance signals
+
+---
+
+## Primary Sources
+
+[NSE Corporate Filings](https://www.nseindia.com/companies-listing/corporate-filings-financial-results?utm_source=chatgpt.com)
+
+[BSE Corporate Announcements](https://www.bseindia.com/corporates/ann.html?utm_source=chatgpt.com)
+
+Needed:
+
+daily ingestion.
+
+---
+
+### Build Pipeline
+
+Daily cron:
+
+Pull new filings
+
+↓
+
+Categorize
+
+↓
+
+OCR if PDF
+
+↓
+
+Chunk text
+
+↓
+
+Classify event
+
+↓
+
+Store embeddings
+
+↓
+
+Extract signals
+
+This becomes:
+
+massive moat.
+
+Few retail apps do this well.
+
+---
+
+# 3. Shareholding Pattern + Promoter Data ⭐⭐⭐
+
+Needed:
+
+promoter holding
+
+institutional ownership
+
+pledges
+
+insider activity
+
+---
+
+## Best Sources
+
+[NSE Shareholding Pattern](https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern?utm_source=chatgpt.com)
+
+[BSE Shareholding Data](https://www.bseindia.com/corporates/shpSecurities.aspx?utm_source=chatgpt.com)
+
+Signals:
+
+promoter increase
+
+FII/DII trend
+
+pledge reduction
+
+insider confidence
+
+---
+
+# 4. Price + Volume Data ⭐⭐⭐
+
+Purpose:
+
+momentum confirmation
+
+technical confirmation
+
+relative strength
+
+volume accumulation
+
+---
+
+## Best Source
+
+[Yahoo Finance API via yfinance](https://pypi.org/project/yfinance/?utm_source=chatgpt.com)
+
+Cheap.
+
+Easy.
+
+Good enough for V1.
+
+Supports:
+
+historical OHLC
+
+volume
+
+adjusted prices
+
+corporate actions
+
+---
+
+## Alternative
+
+[Alpha Vantage](https://www.alphavantage.co/?utm_source=chatgpt.com)
+
+But India coverage weaker.
+
+---
+
+### Recommended
+
+V1:
+
+Yahoo Finance.
+
+Later:
+
+paid exchange feed.
+
+---
+
+# 5. Corporate Actions ⭐⭐⭐
+
+Very important.
+
+Needed:
+
+splits
+
+bonus
+
+mergers
+
+demergers
+
+rights issue
+
+buybacks
+
+---
+
+Sources:
+
+NSE
+
+BSE
+
+company filings
+
+---
+
+# TIER 2 DATA (HIGH VALUE)
+
+Not mandatory V1.
+
+But strong moat.
+
+---
+
+# 6. Earnings Call Transcripts ⭐⭐⭐⭐
+
+This becomes major alpha source.
+
+Purpose:
+
+narrative shift detection.
+
+---
+
+## Sources
+
+### Option 1
+
+[S&P Capital IQ Transcripts](https://www.spglobal.com/marketintelligence/en/solutions/sp-capital-iq-platform/transcripts?utm_source=chatgpt.com)
+
+Very expensive.
+
+Avoid early.
+
+---
+
+### Option 2 — Startup Friendly
+
+Company Investor Relations websites.
+
+Most Indian companies publish:
+
+earnings transcripts PDFs.
+
+Pipeline:
+
+Scrape IR page
+
+↓
+
+Download PDF
+
+↓
+
+OCR
+
+↓
+
+Extract text
+
+↓
+
+Chunk
+
+↓
+
+Embedding
+
+---
+
+### Example Sources
+
+Company websites.
+
+Investor section.
+
+Examples:
+
+annual reports
+
+earnings transcript
+
+conference calls
+
+PPTs
+
+---
+
+### MVP Recommendation
+
+Top 100 companies only.
+
+Manual mapping.
+
+Very manageable.
+
+---
+
+# 7. News Layer ⭐⭐
+
+Purpose:
+
+macro context.
+
+Example:
+
+PLI
+
+power demand
+
+railways
+
+capex cycle
+
+---
+
+## Sources
+
+[Moneycontrol News](https://www.moneycontrol.com/news/business/markets/?utm_source=chatgpt.com)
+
+[Economic Times Markets](https://economictimes.indiatimes.com/markets?utm_source=chatgpt.com)
+
+Use lightweight.
+
+Do NOT overbuild.
+
+News is noisy.
+
+Filings > news.
+
+---
+
+# TIER 3 DATA (LATER)
+
+Only after PMF.
+
+---
+
+# 8. Hiring Data
+
+Signals:
+
+business expansion.
+
+Can scrape:
+
+LinkedIn job growth.
+
+Very advanced.
+
+---
+
+# 9. Glassdoor Sentiment
+
+Management quality hints.
+
+Noisy.
+
+---
+
+# 10. Patent Data
+
+Useful for manufacturing/tech.
+
+Very niche.
+
+---
+
+# Historical Dataset Strategy
+
+Critical.
+
+Need:
+
+point-in-time correctness.
+
+Store:
+
+effective_date
+
+availability_date
+
+Example:
+
+Quarter:
+March 2020
+
+Results declared:
+May 15
+
+Engine only sees:
+
+May 15 onward.
+
+Mandatory.
+
+---
+
+# Recommended Storage Strategy
+
+## Postgres
+
+Serve app.
+
+Fast queries.
+
+---
+
+## BigQuery ⭐
+
+Historical analytics.
+
+Backtesting.
+
+Feature store.
+
+Signal warehouse.
+
+Score history.
+
+Why:
+
+cheap for analytics.
+
+Perfect for your background.
+
+---
+
+## Cloud Storage
+
+Store:
+
+PDFs
+
+annual reports
+
+transcripts
+
+filings
+
+raw data
+
+Never discard raw files.
+
+---
+
+# Data Pipeline Design
+
+Daily DAG
+
+Price Data
+
+↓
+
+Filings
+
+↓
+
+Corporate actions
+
+↓
+
+News
+
+↓
+
+Signal Extraction
+
+↓
+
+Score Update
+
+↓
+
+AI Summary
+
+↓
+
+Cache Results
+
+---
+
+Quarterly DAG
+
+Results
+
+↓
+
+Financial extraction
+
+↓
+
+Shareholding
+
+↓
+
+Transcript parsing
+
+↓
+
+Narrative shift
+
+↓
+
+Recompute score
+
+---
+
+# Data Quality Rules
+
+Every source gets:
+
+trust score.
+
+Example:
+
+NSE:
+95
+
+Company filing:
+90
+
+news:
+60
+
+social media:
+10
+
+Never overtrust weak data.
+
+---
+
+# Estimated Cost Strategy
+
+V1
+
+Near free.
+
+Can build with:
+
+$0–50/month.
+
+Using:
+
+Yahoo
+
+NSE
+
+BSE
+
+company IR pages
+
+local LLM
+
+Cloud Run free tier
+
+---
+
+V2
+
+Few hundred dollars/month.
+
+Still manageable.
+
+---
+
+V3
+
+Premium APIs.
+
+Only after traction.
+
+---
+
+# Biggest Advice
+
+Your moat will NOT be:
+
+LLM.
+
+Your moat becomes:
+
+clean structured historical dataset.
+
+Because once built:
+
+hard to copy.
+
+Very defensible.
+
+This becomes:
+
+financial intelligence infrastructure.
+# BUILD SPECIFICATION — TURNAROUND / RE-RATING DETECTOR ENGINE (PART 8)
+
+# Objective
+
+Identify:
+
+system failure modes
+
+false positives
+
+fraud scenarios
+
+data weaknesses
+
+market manipulation risks
+
+AI hallucination risks
+
+and mitigation strategies.
+
+Goal:
+
+Prevent the engine from confidently recommending garbage.
+
+The philosophy:
+
+> Avoid disasters first.
+
+Then optimize upside.
+
+A great system avoids:
+
+blowups
+
+frauds
+
+operator traps
+
+story stocks
+
+low-quality reratings
+
+more than it chases moonshots.
+
+---
+
+# First Principle
+
+Never trust improvement blindly.
+
+A company can appear:
+
+better
+
+while actually becoming:
+
+riskier.
+
+The engine must think:
+
+skeptically.
+
+Always ask:
+
+> Could this improvement be fake?
+
+---
+
+# FAILURE MODE 1 — FAKE TURNAROUND
+
+Most dangerous.
+
+Example pattern:
+
+Revenue up
+
+Profit up
+
+Stock rallying
+
+BUT
+
+cash flow weak.
+
+receivables exploding.
+
+working capital worsening.
+
+This is classic manipulation.
+
+---
+
+## Example Pattern
+
+PAT ↑
+
+CFO ↓
+
+Receivables ↑
+
+Inventory ↑
+
+Debt ↑
+
+Huge warning sign.
+
+---
+
+## Mitigation Rule
+
+Create:
+
+Earnings Quality Score
+
+Formula inputs:
+
+PAT vs CFO
+
+receivable growth
+
+inventory growth
+
+working capital
+
+cash conversion ratio
+
+Penalty:
+
+severe.
+
+Never allow:
+
+high turnaround score
+
+with weak accounting quality.
+
+---
+
+# FAILURE MODE 2 — STORY STOCKS
+
+Very common in India.
+
+Narrative:
+
+“AI company”
+
+“EV company”
+
+“defense boom”
+
+“semiconductor story”
+
+No real execution.
+
+Only hype.
+
+---
+
+## Symptoms
+
+price ↑ fast
+
+social media buzz
+
+news hype
+
+but
+
+earnings weak
+
+cash flow weak
+
+margins weak
+
+execution absent
+
+---
+
+## Mitigation Rule
+
+Never reward:
+
+price alone.
+
+Require:
+
+fundamental confirmation.
+
+Rule:
+
+No company above:
+
+75 score
+
+unless:
+
+financial signals confirm.
+
+---
+
+# FAILURE MODE 3 — OPERATOR-DRIVEN STOCKS
+
+Smallcaps manipulated.
+
+Common characteristics:
+
+low float
+
+price spikes
+
+weird volume
+
+retail frenzy
+
+sudden narrative
+
+---
+
+## Detection Rules
+
+Low liquidity
+
+suspicious volume spikes
+
+abnormal price movement
+
+pledged shares
+
+governance issues
+
+frequent preferential allotments
+
+Penalty:
+
+large.
+
+---
+
+## Suggested V1 Rule
+
+Ignore:
+
+microcaps.
+
+Start only:
+
+Nifty 100
+
+Then Nifty 500.
+
+Smart move.
+
+---
+
+# FAILURE MODE 4 — ACCOUNTING FRAUD
+
+Hardest problem.
+
+Very important.
+
+Examples:
+
+DHFL
+
+Satyam
+
+Yes Bank
+
+Vakrangee
+
+---
+
+## Fraud Early Signals
+
+Receivables spike
+
+CFO mismatch
+
+auditor resignation
+
+related party explosion
+
+qualified remarks
+
+contingent liabilities
+
+debt mismatch
+
+promoter pledge
+
+rapid acquisitions
+
+---
+
+## Fraud Penalty Engine
+
+If multiple signals appear:
+
+confidence collapses.
+
+Example:
+
+Auditor resignation:
+-35
+
+CFO weak:
+-20
+
+Receivables spike:
+-15
+
+Related party issue:
+-15
+
+System confidence:
+
+very low.
+
+Output:
+
+> Improvement detected but accounting quality risk is elevated.
+
+This language matters.
+
+---
+
+# FAILURE MODE 5 — COMMODITY CYCLE CONFUSION
+
+Huge trap.
+
+Company appears:
+
+amazing.
+
+Reality:
+
+commodity tailwind.
+
+Example:
+
+steel
+
+sugar
+
+chemicals
+
+shipping.
+
+Temporary margins.
+
+---
+
+## Mitigation
+
+Normalize:
+
+sector cycle.
+
+Ask:
+
+Did margins improve because:
+
+execution
+
+OR
+
+commodity boom?
+
+Compare:
+
+peer median margins.
+
+Example:
+
+All steel companies improving.
+
+Less special.
+
+Penalty:
+
+reduce uniqueness score.
+
+---
+
+# FAILURE MODE 6 — MACRO FALSE SIGNAL
+
+Example:
+
+COVID recovery.
+
+Everything improved.
+
+Engine may think:
+
+amazing turnaround.
+
+Reality:
+
+macro bounce.
+
+---
+
+## Mitigation
+
+Sector-relative scoring.
+
+Question:
+
+Did company improve MORE than peers?
+
+If not:
+
+score less.
+
+Benchmark against:
+
+sector median.
+
+Very important.
+
+---
+
+# FAILURE MODE 7 — MANAGEMENT PROMISES
+
+Classic trap.
+
+Transcript says:
+
+“strong growth ahead”
+
+Reality:
+
+nothing happens.
+
+---
+
+## Mitigation
+
+Track:
+
+promise accuracy.
+
+Create:
+
+Management Credibility Score.
+
+Example:
+
+Guidance accuracy:
+
+Past 8 quarters.
+
+Did management deliver?
+
+If no:
+
+reduce trust.
+
+Huge moat feature.
+
+Very hard to copy.
+
+---
+
+# FAILURE MODE 8 — OVERVALUATION TRAP
+
+Company improves.
+
+Market overprices it.
+
+Future returns weak.
+
+Example:
+
+Great company
+
+bad entry.
+
+---
+
+## Mitigation
+
+Valuation overheating score.
+
+Signals:
+
+PE vs history
+
+EV/EBITDA vs peers
+
+price ahead of earnings
+
+multiple expansion too fast
+
+Output:
+
+> Business improving, but valuation optimism elevated.
+
+Very powerful phrasing.
+
+---
+
+# FAILURE MODE 9 — DATA ERRORS
+
+Very underrated risk.
+
+Bad ingestion can destroy trust.
+
+Example:
+
+PAT accidentally 100x.
+
+Wrong split adjustment.
+
+Corporate action issue.
+
+---
+
+## Mitigation
+
+Data validation layer.
+
+Rules:
+
+PAT > Revenue
+→ reject
+
+Debt negative
+→ reject
+
+Revenue jump >500%
+→ manual review
+
+Score anomaly detection.
+
+---
+
+# FAILURE MODE 10 — AI HALLUCINATION
+
+Extremely dangerous.
+
+Never let AI invent.
+
+---
+
+## Golden Rule
+
+LLM must ONLY use:
+
+retrieved evidence.
+
+Never open-ended GPT behavior.
+
+Use:
+
+strict grounding.
+
+Prompt:
+
+Use only supplied evidence.
+
+If uncertain:
+
+say uncertainty high.
+
+Never speculate.
+
+---
+
+# FAILURE MODE 11 — TOO MANY SIGNALS
+
+Common founder mistake.
+
+System becomes noisy.
+
+---
+
+## Mitigation
+
+Prefer:
+
+20 strong signals
+
+not
+
+200 weak indicators.
+
+Simplicity wins.
+
+---
+
+# FAILURE MODE 12 — BLACK BOX SCORE
+
+Users distrust.
+
+Example:
+
+Score:
+87
+
+Why?
+
+Unknown.
+
+Bad UX.
+
+---
+
+## Mitigation
+
+Every score must explain:
+
+Why increased?
+
+Why decreased?
+
+What changed?
+
+What risks?
+
+Always transparent.
+
+---
+
+# FAILURE MODE 13 — OVERFITTING
+
+Dangerous.
+
+Backtest amazing.
+
+Future terrible.
+
+---
+
+## Mitigation
+
+Simple rules.
+
+Walk-forward testing.
+
+Cross-cycle validation.
+
+Avoid fancy optimization.
+
+---
+
+# FAILURE MODE 14 — REGIME CHANGE
+
+What worked:
+
+2010–2020
+
+may fail later.
+
+---
+
+## Mitigation
+
+Quarterly model review.
+
+Reweight signals.
+
+Monitor decay.
+
+Track:
+
+signal effectiveness.
+
+---
+
+# USER TRUST FRAMEWORK ⭐
+
+Every output must include:
+
+### Confidence
+
+High
+
+Medium
+
+Low
+
+---
+
+### Key Positives
+
+Why improving.
+
+---
+
+### Risks
+
+Why may fail.
+
+---
+
+### Unknowns
+
+What remains uncertain.
+
+---
+
+Example:
+
+Turnaround Score:
+81
+
+Confidence:
+Medium
+
+Why improving:
+
+Debt reduction
+
+Margin recovery
+
+Promoter buying
+
+Risks:
+
+Receivables elevated
+
+Valuation expensive
+
+Unknown:
+
+Export growth sustainability
+
+This builds enormous trust.
+
+---
+
+# Crisis Management Rule
+
+When system fails:
+
+Never hide.
+
+Example:
+
+Historical miss.
+
+Explain:
+
+What changed?
+
+What signal failed?
+
+What rule updated?
+
+Transparency wins trust.
+
+---
+
+# Final Principle
+
+Your system should optimize for:
+
+survival first
+
+quality second
+
+upside third
+
+If users avoid disasters:
+
+they already outperform most retail investors.
+
+That alone creates value.
+# BUILD SPECIFICATION — TURNAROUND / RE-RATING DETECTOR ENGINE (PART 9A)
+
+# Objective
+
+Provide an implementation-ready engineering blueprint.
+
+Goals:
+
+fast MVP
+
+clear service boundaries
+
+easy iteration
+
+cheap infra
+
+high explainability
+
+future scalability
+
+The system must support:
+
+daily scoring
+
+quarterly re-rating detection
+
+historical backtesting
+
+AI explanations
+
+timeline intelligence
+
+portfolio intelligence (future)
+
+---
+
+# Recommended Architecture
+
+Use:
+
+Modular Monolith First
+
+NOT microservices.
+
+Critical decision.
+
+Reason:
+
+You are early stage.
+
+Microservices too early:
+
+slow development
+
+debugging pain
+
+devops complexity
+
+overengineering
+
+Instead:
+
+Build modular monolith.
+
+Design services cleanly.
+
+Split later if needed.
+
+Architecture:
+
+Next.js frontend
+
+↓
+
+API Gateway (FastAPI)
+
+↓
+
+Core Intelligence Layer
+
+↓
+
+Data Layer
+
+↓
+
+Analytics Layer
+
+↓
+
+LLM Layer
+
+---
+
+# Repository Structure
+
+Recommended:
+
+```text
+investing-intelligence-platform/
+
+├── frontend/
+│   ├── app/
+│   ├── components/
+│   ├── lib/
+│   ├── hooks/
+│   ├── services/
+│   └── types/
+│
+├── backend/
+│   ├── api/
+│   ├── core/
+│   ├── ingestion/
+│   ├── scoring/
+│   ├── intelligence/
+│   ├── rag/
+│   ├── timelines/
+│   ├── alerts/
+│   ├── jobs/
+│   ├── models/
+│   ├── repositories/
+│   ├── schemas/
+│   ├── services/
+│   ├── cache/
+│   └── utils/
+│
+├── infra/
+│   ├── terraform/
+│   ├── docker/
+│   ├── airflow/
+│   └── monitoring/
+│
+├── notebooks/
+│
+├── tests/
+│
+└── docs/
+```
+
+Important:
+
+Keep:
+
+notebooks/
+
+for research experimentation.
+
+Very useful.
+
+Never mix:
+
+research code
+
+with
+
+production logic.
+
+---
+
+# Backend Service Structure
+
+Structure by:
+
+business capability.
+
+Not by technical layer.
+
+Good:
+
+scoring/
+
+Bad:
+
+controllers/
+
+helpers/
+
+misc/
+
+Avoid chaos.
+
+---
+
+# Backend Modules
+
+## api/
+
+Purpose:
+
+REST endpoints.
+
+Only routing logic.
+
+No business logic.
+
+Example:
+
+```text
+api/
+├── stock.py
+├── score.py
+├── timeline.py
+├── portfolio.py
+├── alerts.py
+└── ai_chat.py
+```
+
+Thin controllers only.
+
+---
+
+## ingestion/
+
+Purpose:
+
+all data ingestion.
+
+Structure:
+
+```text
+ingestion/
+├── nse/
+├── bse/
+├── screener/
+├── yfinance/
+├── transcripts/
+├── shareholding/
+└── news/
+```
+
+Each source independent.
+
+Never tightly couple.
+
+---
+
+## scoring/
+
+Purpose:
+
+deterministic scoring.
+
+This is core moat.
+
+Structure:
+
+```text
+scoring/
+├── governance.py
+├── financial.py
+├── risk.py
+├── valuation.py
+├── momentum.py
+├── business_relevance.py
+├── master_score.py
+└── confidence.py
+```
+
+Very important:
+
+No AI allowed here.
+
+Pure deterministic.
+
+---
+
+## intelligence/
+
+Purpose:
+
+AI reasoning.
+
+Structure:
+
+```text
+intelligence/
+├── score_explainer.py
+├── filing_analyzer.py
+├── transcript_analyzer.py
+├── narrative_shift.py
+├── risk_narrator.py
+└── company_summary.py
+```
+
+Only explanations.
+
+Never calculations.
+
+---
+
+## rag/
+
+Purpose:
+
+document retrieval.
+
+Structure:
+
+```text
+rag/
+├── chunking.py
+├── embeddings.py
+├── retrieval.py
+├── vector_store.py
+└── context_builder.py
+```
+
+---
+
+## timelines/
+
+Purpose:
+
+killer feature.
+
+“What Changed?”
+
+Structure:
+
+```text
+timelines/
+├── event_extractor.py
+├── timeline_generator.py
+└── narrative_builder.py
+```
+
+---
+
+## alerts/
+
+Purpose:
+
+user retention.
+
+Structure:
+
+```text
+alerts/
+├── score_change.py
+├── governance_alert.py
+├── financial_alert.py
+└── delivery.py
+```
+
+---
+
+# Database Ownership
+
+Critical.
+
+Avoid shared chaos.
+
+---
+
+## Postgres
+
+Purpose:
+
+app-serving database.
+
+Store:
+
+users
+
+watchlists
+
+cached scores
+
+timelines
+
+alerts
+
+AI summaries
+
+portfolio
+
+chat history
+
+NOT heavy analytics.
+
+---
+
+## BigQuery
+
+Purpose:
+
+analytical engine.
+
+Store:
+
+historical financials
+
+signals
+
+scores
+
+backtesting
+
+feature store
+
+research tables
+
+large joins
+
+This separation is huge.
+
+---
+
+# Redis Usage
+
+Purpose:
+
+speed.
+
+Cache:
+
+popular stocks
+
+score responses
+
+AI summaries
+
+timelines
+
+Top cache TTL:
+
+6–24 hours.
+
+Example:
+
+CG Power page
+
+instant load.
+
+No DB hit.
+
+---
+
+# API Design
+
+Version everything.
+
+Always.
+
+Pattern:
+
+```text
+/api/v1/
+```
+
+Future-safe.
+
+---
+
+## Stock Intelligence API
+
+```http
+GET /api/v1/stocks/{ticker}
+```
+
+Response:
+
+```json
+{
+  "ticker": "CGPOWER",
+  "company_name": "CG Power",
+  "sector": "Capital Goods",
+  "market_cap": 145000,
+
+  "turnaround_score": 84,
+
+  "confidence": "high",
+
+  "status":
+  "strong rerating candidate"
+}
+```
+
+---
+
+## Score Breakdown API
+
+```http
+GET /api/v1/stocks/{ticker}/score
+```
+
+Response:
+
+```json
+{
+  "governance": 88,
+  "financial": 84,
+  "special_situation": 81,
+  "valuation": 72,
+  "momentum": 66,
+  "risk": 20
+}
+```
+
+---
+
+## Timeline API
+
+```http
+GET /api/v1/stocks/{ticker}/timeline
+```
+
+Response:
+
+```json
+[
+{
+"date":"2024-Q1",
+"event":"Debt reduced 18%",
+"type":"positive"
+}
+]
+```
+
+---
+
+## AI Summary API
+
+```http
+GET /api/v1/stocks/{ticker}/summary
+```
+
+Response:
+
+```json
+{
+"summary":
+"Business improving due to margin expansion..."
+}
+```
+
+---
+
+## Compare API
+
+```http
+POST /api/v1/compare
+```
+
+Input:
+
+```json
+{
+"tickers":
+["CGPOWER","ABB","SIEMENS"]
+}
+```
+
+---
+
+## Alerts API
+
+```http
+GET /api/v1/alerts
+```
+
+---
+
+# Event-Driven Architecture
+
+Very important.
+
+Do NOT tightly chain systems.
+
+Use events.
+
+Example:
+
+Financials updated
+
+↓
+
+emit event
+
+```text
+financials_updated
+```
+
+↓
+
+trigger:
+
+signal extraction
+
+↓
+
+trigger:
+
+score recompute
+
+↓
+
+trigger:
+
+AI explanation refresh
+
+↓
+
+trigger:
+
+alerts
+
+This decouples system.
+
+Huge long-term win.
+
+---
+
+# Event Types
+
+Recommended:
+
+```text
+financials_updated
+
+filing_added
+
+transcript_added
+
+score_changed
+
+alert_generated
+
+timeline_updated
+```
+
+---
+
+# Queue Strategy
+
+Use:
+
+Pub/Sub.
+
+Very aligned to GCP.
+
+Example:
+
+New filing arrives
+
+↓
+
+publish event
+
+↓
+
+analyzer consumes
+
+↓
+
+extract signal
+
+↓
+
+score updated
+
+---
+
+# Suggested Build Order
+
+DO NOT BUILD EVERYTHING.
+
+Build:
+
+1.
+
+Financial ingestion
+
+2.
+
+Deterministic scoring
+
+3.
+
+Stock intelligence API
+
+4.
+
+Frontend stock page
+
+5.
+
+Timeline feature
+
+6.
+
+AI summaries
+
+7.
+
+Alerts
+
+8.
+
+Chat
+
+This order matters.
+
+---
+
+# Biggest Engineering Rule
+
+Never block user request on AI inference.
+
+Bad:
+
+Open stock page
+
+↓
+
+wait 12 sec
+
+↓
+
+AI runs
+
+Terrible UX.
+
+Correct:
+
+Precompute everything.
+
+Serve instantly.
+
+---
+
+# Logging
+
+Mandatory.
+
+Track:
+
+score changes
+
+LLM outputs
+
+failed ingestion
+
+confidence drops
+
+anomalies
+
+Store:
+
+reason codes.
+
+Example:
+
+score dropped because:
+
+auditor resignation.
+
+---
+
+# Testing Strategy
+
+Unit tests:
+
+scoring engine
+
+Mandatory.
+
+Example:
+
+Given:
+
+debt reduced
+
+promoter increase
+
+Expected:
+
+score increases.
+
+No regressions.
+
+---
+
+# Final Rule
+
+Prioritize:
+
+boring reliability
+
+over
+
+clever architecture.
+
+Users trust:
+
+consistent intelligence.
+
+Not fancy engineering.
+
+# BUILD SPECIFICATION — TURNAROUND / RE-RATING DETECTOR ENGINE (PART 9B)
+
+# Objective
+
+Define:
+
+execution flow
+
+Airflow orchestration
+
+queue/event design
+
+scoring pipelines
+
+RAG architecture
+
+local LLM deployment
+
+prompt pipelines
+
+backend execution order
+
+Goal:
+
+A reliable production-ready intelligence pipeline.
+
+---
+
+# Golden Principle
+
+Everything heavy should happen:
+
+offline
+
+NOT
+
+during user request.
+
+User-facing APIs should be:
+
+fast
+
+cached
+
+precomputed.
+
+Target latency:
+
+<300 ms.
+
+AI should almost never run live.
+
+---
+
+# SYSTEM EXECUTION FLOW
+
+Master architecture:
+
+Data Ingestion
+
+↓
+
+Signal Extraction
+
+↓
+
+Scoring
+
+↓
+
+AI Explanation
+
+↓
+
+Timeline Generation
+
+↓
+
+Caching
+
+↓
+
+Alerts
+
+↓
+
+Serve to User
+
+Everything async.
+
+---
+
+# Airflow DAG Architecture
+
+Recommended:
+
+multiple DAGs.
+
+NOT one giant DAG.
+
+Reason:
+
+failure isolation.
+
+faster debugging.
+
+better retries.
+
+---
+
+# DAG 1 — DAILY MARKET DAG
+
+Frequency:
+
+daily
+
+Run:
+
+after market close.
+
+Example:
+
+7 PM IST.
+
+Purpose:
+
+daily refresh.
+
+Flow:
+
+```text id="csk0aj"
+fetch_prices
+↓
+fetch_filings
+↓
+fetch_news
+↓
+corporate_actions
+↓
+signal_extraction
+↓
+score_update
+↓
+summary_generation
+↓
+cache_refresh
+↓
+alerts
+```
+
+Retries:
+
+3
+
+Alert on failure.
+
+---
+
+# DAG 2 — QUARTERLY RESULTS DAG ⭐
+
+Most important DAG.
+
+Trigger:
+
+results release.
+
+NOT fixed schedule only.
+
+Can also poll.
+
+Purpose:
+
+financial intelligence update.
+
+Flow:
+
+```text id="3u26v9"
+financial_ingestion
+↓
+shareholding_update
+↓
+transcript_fetch
+↓
+signal_extraction
+↓
+recompute_scores
+↓
+narrative_shift
+↓
+timeline_update
+↓
+AI_summary_refresh
+↓
+alert_generation
+```
+
+Critical:
+
+recompute affected companies only.
+
+Not whole universe.
+
+---
+
+# DAG 3 — FILING ANALYZER DAG
+
+Frequency:
+
+hourly
+
+Purpose:
+
+governance intelligence.
+
+Flow:
+
+```text id="mh41em"
+fetch_new_filings
+↓
+OCR
+↓
+classification
+↓
+event_extraction
+↓
+signal_generation
+↓
+score_update
+↓
+timeline_update
+```
+
+Examples:
+
+promoter change
+
+auditor resignation
+
+merger
+
+fundraising
+
+board change
+
+---
+
+# DAG 4 — BACKTEST DAG
+
+Purpose:
+
+research sandbox.
+
+Run:
+
+manual.
+
+NOT production.
+
+Flow:
+
+```text id="4r0f94"
+historical_load
+↓
+signal_generation
+↓
+score_compute
+↓
+portfolio_simulation
+↓
+metrics
+↓
+report
+```
+
+Keep separate.
+
+Very important.
+
+---
+
+# DAG 5 — EMBEDDING PIPELINE
+
+Purpose:
+
+RAG indexing.
+
+Flow:
+
+```text id="b3zv7v"
+new_document
+↓
+text_cleaning
+↓
+chunking
+↓
+embedding_generation
+↓
+vector_store_insert
+```
+
+Sources:
+
+filings
+
+transcripts
+
+annual reports
+
+news
+
+---
+
+# Event Queue Architecture
+
+Use:
+
+Pub/Sub.
+
+Very natural for GCP.
+
+---
+
+# Topic Design
+
+Create topics:
+
+```text id="hvrx1p"
+financials-updated
+
+new-filing
+
+transcript-added
+
+score-updated
+
+timeline-updated
+
+alert-triggered
+```
+
+---
+
+## Example Flow
+
+New filing detected.
+
+↓
+
+publish
+
+```text id="4g33ja"
+new-filing
+```
+
+↓
+
+consumer:
+
+filing analyzer
+
+↓
+
+extract event:
+
+auditor resignation
+
+↓
+
+publish:
+
+```text id="x3g4w8"
+score-update-required
+```
+
+↓
+
+score engine
+
+↓
+
+publish:
+
+```text id="yjlwm4"
+score-updated
+```
+
+↓
+
+alert service.
+
+This is scalable.
+
+---
+
+# Signal Extraction Pipeline
+
+This becomes core intelligence.
+
+Input:
+
+raw data.
+
+Output:
+
+normalized signals.
+
+---
+
+## Signal Schema
+
+Standardize everything.
+
+Format:
+
+```json id="h0lb4v"
+{
+"company_id": 123,
+
+"signal_name":
+"debt_reduction",
+
+"strength": 82,
+
+"direction":
+"positive",
+
+"confidence": 91,
+
+"evidence":
+"Debt reduced 22% YoY",
+
+"event_date":
+"2025-06-30"
+}
+```
+
+Very important.
+
+Uniform schema.
+
+Makes system clean.
+
+---
+
+# Scoring Execution Order
+
+Order matters.
+
+Do NOT score randomly.
+
+Recommended:
+
+```text id="qq0jfh"
+governance
+↓
+financial
+↓
+special situations
+↓
+valuation
+↓
+momentum
+↓
+risk penalty
+↓
+confidence
+↓
+master score
+```
+
+Because:
+
+risk should adjust final result.
+
+---
+
+# Scoring Service Pattern
+
+Use:
+
+pure functions.
+
+Example:
+
+```python id="0v57v4"
+score_governance(company_data)
+
+score_financial(company_data)
+
+score_risk(company_data)
+```
+
+No DB logic inside scoring.
+
+Critical.
+
+Makes testing easy.
+
+---
+
+# RAG Architecture ⭐
+
+This is your AI moat.
+
+Never pass full documents.
+
+Always retrieve relevant context.
+
+---
+
+## Chunking Strategy
+
+Recommended:
+
+500–1000 tokens.
+
+Overlap:
+
+100 tokens.
+
+Metadata:
+
+```json id="rlnsmr"
+{
+"company":"CGPOWER",
+
+"doc_type":
+"transcript",
+
+"quarter":
+"Q1FY26",
+
+"date":
+"2026-05-10",
+
+"topic":
+"margin expansion"
+}
+```
+
+---
+
+## Retrieval Strategy
+
+Bad:
+
+top similarity only.
+
+Good:
+
+hybrid retrieval.
+
+Use:
+
+semantic similarity
+
+*
+
+metadata filters
+
+Example:
+
+Only retrieve:
+
+last 4 quarters
+
+relevant filings
+
+financial changes
+
+important risks
+
+Improves quality massively.
+
+---
+
+# Context Builder Service ⭐
+
+Most underrated component.
+
+Purpose:
+
+prepare structured prompt input.
+
+Input:
+
+raw signals.
+
+Output:
+
+clean intelligence package.
+
+Example:
+
+```json id="rz5i4p"
+{
+"company_summary": "...",
+
+"financial_changes": [
+"EBITDA margin improved"
+],
+
+"risks":[
+"valuation expensive"
+],
+
+"timeline":[
+"Debt reduced"
+],
+
+"management_shift":[
+"capacity expansion"
+]
+}
+```
+
+Feed THIS to LLM.
+
+Never raw dumps.
+
+---
+
+# Local LLM Deployment
+
+Recommended:
+
+Serve locally.
+
+NOT in app container.
+
+Separate inference service.
+
+---
+
+## Architecture
+
+```text id="d4k7pi"
+FastAPI Backend
+↓
+Inference Gateway
+↓
+Model Router
+↓
+Local LLM Server
+```
+
+---
+
+## Deployment Options
+
+### Option 1 (Recommended)
+
+Ollama
+
+Simple.
+
+Fast setup.
+
+Supports:
+
+Qwen
+
+Llama
+
+DeepSeek
+
+Mistral
+
+---
+
+### Option 2
+
+vLLM
+
+Better scalability.
+
+Higher throughput.
+
+Later stage.
+
+---
+
+# Suggested Model Routing
+
+Simple tasks:
+
+Qwen small
+
+Example:
+
+summary.
+
+---
+
+Complex reasoning:
+
+DeepSeek
+
+Example:
+
+narrative shift.
+
+---
+
+Premium:
+
+paid API fallback.
+
+Only if:
+
+complexity high.
+
+---
+
+# Prompt Pipeline Design
+
+Never use giant prompts.
+
+Break tasks.
+
+Example:
+
+---
+
+Task 1
+
+Transcript extraction
+
+Output:
+
+structured insights.
+
+---
+
+Task 2
+
+Narrative comparison
+
+Old vs new.
+
+---
+
+Task 3
+
+Final explanation generation.
+
+---
+
+This improves consistency.
+
+---
+
+# AI Output Validation ⭐
+
+Critical.
+
+Before saving output:
+
+validate.
+
+Reject if:
+
+unsupported claims
+
+buy/sell advice
+
+hallucinations
+
+missing evidence
+
+overconfidence
+
+Implement:
+
+guardrails.
+
+---
+
+# Caching Strategy
+
+Redis.
+
+Cache:
+
+Stock intelligence:
+24 hours
+
+Timeline:
+24 hours
+
+Summary:
+24 hours
+
+Score:
+6 hours
+
+Popular stocks:
+prewarmed.
+
+---
+
+# Suggested Backend Build Order
+
+Week 1
+
+Financial ingestion.
+
+---
+
+Week 2
+
+Scoring engine.
+
+---
+
+Week 3
+
+Timeline engine.
+
+---
+
+Week 4
+
+AI summary generation.
+
+---
+
+Week 5
+
+Frontend integration.
+
+---
+
+Week 6
+
+Alerts.
+
+---
+
+Week 7
+
+Backtesting sandbox.
+
+---
+
+Week 8
+
+Premium AI chat.
+
+This order reduces chaos.
+
+---
+
+# Biggest Mistake To Avoid
+
+Do NOT build chat first.
+
+Huge trap.
+
+Build:
+
+intelligence engine first.
+
+Chat later.
+
+Otherwise:
+
+GPT wrapper problem.
+
+---
+
+# Production Rule
+
+If AI fails:
+
+system still works.
+
+Because:
+
+score deterministic.
+
+Always degrade gracefully.
+
+# BUILD SPECIFICATION — TURNAROUND / RE-RATING DETECTOR ENGINE (PART 9C)
+
+# Objective
+
+Define:
+
+production deployment architecture
+
+GCP services
+
+cost optimization
+
+CI/CD
+
+monitoring
+
+security
+
+observability
+
+infra roadmap
+
+coding roadmap
+
+Goal:
+
+Ship fast.
+
+Stay cheap.
+
+Scale safely.
+
+Avoid overengineering.
+
+---
+
+# Golden Infrastructure Philosophy
+
+Optimize for:
+
+developer speed
+
+cheap iteration
+
+easy debugging
+
+observability
+
+Do NOT optimize for:
+
+infinite scale on Day 1.
+
+Reason:
+
+Premature optimization kills startups.
+
+---
+
+# Recommended Cloud Architecture
+
+Use:
+
+Google Cloud Platform
+
+Architecture:
+
+Frontend
+↓
+API Layer
+↓
+Async Jobs
+↓
+Analytics Layer
+↓
+AI Layer
+↓
+Storage Layer
+
+---
+
+# High-Level Infra Layout
+
+```text id="7zjlwm"
+Next.js Frontend
+(Vercel)
+
+↓
+
+FastAPI Backend
+(Cloud Run)
+
+↓
+
+Pub/Sub
+
+↓
+
+Async Workers
+(Cloud Run Jobs)
+
+↓
+
+BigQuery + Postgres
+
+↓
+
+Redis Cache
+
+↓
+
+Cloud Storage
+
+↓
+
+LLM Inference Service
+```
+
+Simple.
+
+Cheap.
+
+Scalable.
+
+---
+
+# Frontend Deployment
+
+Recommended:
+
+[Vercel](https://vercel.com/?utm_source=chatgpt.com)
+
+Why:
+
+perfect for Next.js
+
+fast deploys
+
+preview environments
+
+great DX
+
+free early
+
+Recommended setup:
+
+main branch
+→ production
+
+develop branch
+→ staging
+
+---
+
+# Backend Deployment
+
+Recommended:
+
+Google Cloud Run
+
+Why:
+
+No Kubernetes pain.
+
+Auto scaling.
+
+Cheap.
+
+Zero idle cost.
+
+Easy deploy.
+
+Perfect for startup stage.
+
+Deploy services:
+
+```text id="m20nbn"
+api-service
+
+ingestion-service
+
+scoring-service
+
+ai-service
+
+alerts-service
+```
+
+Each:
+
+independent container.
+
+---
+
+# Database Architecture
+
+## Primary DB
+
+Use:
+
+PostgreSQL
+
+Recommended:
+
+Cloud SQL
+
+Purpose:
+
+app serving.
+
+Store:
+
+users
+
+watchlists
+
+alerts
+
+cached summaries
+
+chat history
+
+portfolio
+
+Why:
+
+managed.
+
+Reliable.
+
+Easy.
+
+---
+
+## Analytics Warehouse ⭐
+
+Use:
+
+BigQuery
+
+Purpose:
+
+historical scoring
+
+signals
+
+backtesting
+
+research
+
+feature store
+
+historical joins
+
+Why:
+
+This matches your strengths.
+
+Massive leverage.
+
+---
+
+# Storage Architecture
+
+Use:
+
+Google Cloud Storage
+
+Buckets:
+
+```text id="g2djlwm"
+raw-filings/
+
+transcripts/
+
+annual-reports/
+
+processed-documents/
+
+embeddings-cache/
+
+backtest-results/
+```
+
+Never delete raw documents.
+
+Raw data is moat.
+
+---
+
+# Queue Architecture
+
+Use:
+
+Google Cloud Pub/Sub
+
+Topics:
+
+```text id="9t9y9k"
+new-filing
+
+financials-updated
+
+score-update
+
+timeline-update
+
+summary-generation
+
+alert-triggered
+```
+
+This becomes:
+
+system nervous system.
+
+---
+
+# Scheduler
+
+V1 recommendation:
+
+Simple cron.
+
+Not Airflow.
+
+Yes, seriously.
+
+Reason:
+
+move faster.
+
+Later:
+
+upgrade to
+
+Apache Airflow
+
+via Composer.
+
+---
+
+## V1 Cron Jobs
+
+7 PM daily
+
+daily pipeline
+
+---
+
+Quarterly
+
+results ingestion
+
+---
+
+Hourly
+
+filings refresh
+
+Keep simple first.
+
+---
+
+# Redis Layer
+
+Recommended:
+
+Redis
+
+Use:
+
+cached stock pages
+
+AI summaries
+
+timelines
+
+top movers
+
+popular watchlists
+
+Massive latency reduction.
+
+---
+
+# LLM Inference Architecture ⭐
+
+Most important infra choice.
+
+DO NOT run LLM inside API service.
+
+Separate service.
+
+Architecture:
+
+```text id="n3m6q7"
+api-service
+↓
+model-router
+↓
+local inference service
+↓
+fallback premium API
+```
+
+Why:
+
+prevents app slowdown.
+
+---
+
+# Local LLM Deployment
+
+Recommended:
+
+Dedicated VM.
+
+Small GPU optional.
+
+OR
+
+CPU initially.
+
+---
+
+## Best V1 Setup
+
+Use:
+
+[Ollama](https://ollama.com/?utm_source=chatgpt.com)
+
+Models:
+
+Qwen
+
+DeepSeek
+
+Llama
+
+Simple.
+
+Fast.
+
+Easy.
+
+---
+
+# Premium Fallback
+
+Only for:
+
+premium users
+
+complex reasoning
+
+high ambiguity
+
+deep research
+
+This keeps cost controlled.
+
+---
+
+# Secrets Management
+
+Mandatory.
+
+Never:
+
+.env in repo.
+
+Use:
+
+Google Secret Manager
+
+Store:
+
+DB credentials
+
+API keys
+
+LLM keys
+
+JWT secrets
+
+OAuth config
+
+---
+
+# Authentication
+
+Recommended:
+
+JWT auth.
+
+Use:
+
+Google login
+
+Apple login
+
+Email login
+
+Simple onboarding.
+
+---
+
+# CI/CD Pipeline
+
+Recommended:
+
+[GitHub Actions](https://github.com/features/actions?utm_source=chatgpt.com)
+
+Pipeline:
+
+```text id="8bgt73"
+test
+↓
+lint
+↓
+build docker
+↓
+deploy staging
+↓
+manual approval
+↓
+production deploy
+```
+
+Branches:
+
+main
+
+develop
+
+feature/*
+
+Keep disciplined.
+
+---
+
+# Monitoring Architecture ⭐
+
+Critical.
+
+Finance apps require trust.
+
+---
+
+## Logs
+
+Use:
+
+Google Cloud Logging
+
+Track:
+
+score failures
+
+ingestion failures
+
+AI errors
+
+missing data
+
+latency
+
+alert failures
+
+---
+
+## Metrics
+
+Use:
+
+Google Cloud Monitoring
+
+Track:
+
+API latency
+
+cache hit rate
+
+LLM latency
+
+queue backlog
+
+failed DAGs
+
+DB latency
+
+---
+
+## Error Tracking
+
+Recommended:
+
+[Sentry](https://sentry.io/?utm_source=chatgpt.com)
+
+Why:
+
+excellent debugging.
+
+Especially frontend.
+
+---
+
+# Security Rules
+
+Must-have:
+
+rate limiting
+
+JWT expiration
+
+RBAC
+
+API validation
+
+input sanitization
+
+PII encryption
+
+audit logs
+
+Especially:
+
+portfolio data.
+
+---
+
+# Cost Optimization Strategy
+
+This matters massively.
+
+---
+
+## Wrong Architecture
+
+User request
+
+↓
+
+AI inference
+
+↓
+
+expensive
+
+---
+
+## Correct Architecture
+
+Night batch
+
+↓
+
+precompute
+
+↓
+
+cache
+
+↓
+
+serve instantly
+
+90% cheaper.
+
+---
+
+# Estimated Infra Cost
+
+### V1
+
+100–500 users
+
+Likely:
+
+₹5k–₹15k/month
+
+Very manageable.
+
+---
+
+### V2
+
+few thousand users
+
+₹20k–₹50k/month
+
+Still fine.
+
+---
+
+### V3
+
+traction stage
+
+Depends on inference scale.
+
+---
+
+# Solo Founder Coding Order ⭐
+
+Most important section.
+
+---
+
+## Month 1
+
+ONLY:
+
+financial ingestion
+
+basic DB
+
+scoring engine
+
+manual testing
+
+No frontend.
+
+Validate logic.
+
+---
+
+## Month 2
+
+Stock intelligence API
+
+frontend stock page
+
+timeline
+
+simple score
+
+Test internally.
+
+---
+
+## Month 3
+
+AI summaries
+
+alerts
+
+watchlists
+
+limited beta.
+
+---
+
+## Month 4
+
+Portfolio intelligence
+
+chat
+
+compare mode
+
+premium features.
+
+---
+
+# Founder Rule
+
+Ship:
+
+ugly but useful.
+
+Not:
+
+beautiful but empty.
+
+---
+
+# Final Advice
+
+Your biggest moat becomes:
+
+clean structured historical intelligence
+
+*
+
+explainability
+
+*
+
+trust
+
+NOT
+
+LLM.
+
+Everyone will have LLM.
+
+Few will have:
+
+clean investment intelligence systems.
+
+
+-------------   promt for agent  --------------
+
+# Investing AI Engineering Playbook
+
+This is the consolidated engineering playbook for the Re-Rating Detector / Turnaround Intelligence platform.
+
+## Purpose
+Build an explainable, deterministic investing intelligence system.
+
+## Core Rules
+- Deterministic scoring only
+- AI explains, never decides scores
+- No AI inference in request path
+- Modular monolith first
+- FastAPI + Next.js + Postgres + BigQuery + Redis + Pub/Sub + Cloud Run
+- Precompute summaries nightly
+- Pure scoring functions
+- Mandatory tests
+
+## Repo Structure
+/frontend
+/backend
+/infra
+/docs
+/notebooks
+
+## Modules
+1. Ingestion
+2. Scoring
+3. Timeline
+4. Intelligence / AI
+5. Alerts
+6. Backtesting
+7. Infra
+
+## Build Order
+1. Financial ingestion
+2. Deterministic scoring
+3. Stock API
+4. Frontend stock page
+5. Timeline
+6. AI summaries
+7. Alerts
+8. Backtesting
+9. Chat
+
+## Agent Prompt Pattern
+
+TASK:
+Build <module>
+
+Requirements:
+- typed Python
+- tests mandatory
+- repository pattern
+- no business logic in API routes
+- acceptance criteria included
+
+Non-goals:
+- no overengineering
+- no microservices
+
+Acceptance Criteria:
+- working endpoints
+- unit tests
+- logging
+- graceful failure
+
+## Backend Standards
+- FastAPI
+- Pydantic
+- SQLAlchemy
+- pure scoring functions
+- Redis caching
+- async jobs
+
+## Frontend Standards
+- Next.js App Router
+- TypeScript
+- Tailwind
+- Server Components where useful
+- Calm, premium UX
+
+## AI Standards
+- Local LLM first
+- Premium fallback
+- RAG mandatory
+- Evidence-backed outputs only
+- Never recommend buy/sell
+
+## Backtesting Rules
+- Point-in-time correctness
+- No future leakage
+- Quarterly rebalance
+- Survivorship bias prevention
+
+## Infra
+- Vercel
+- Cloud Run
+- Cloud SQL
+- BigQuery
+- Pub/Sub
+- Cloud Storage
+- Secret Manager
+- GitHub Actions

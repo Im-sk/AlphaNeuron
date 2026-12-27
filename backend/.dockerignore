@@ -1,0 +1,15 @@
+# Keep the build context small and never bake secrets or data into an image.
+.venv/
+.env
+.env.*
+!.env.example
+data/
+logs/
+tests/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.db
+*.db-wal
+*.db-shm

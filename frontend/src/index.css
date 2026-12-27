@@ -1,0 +1,1498 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------
+   Theme tokens — Apple HIG Two-Layer Design (WWDC25/2026 Liquid Glass
+   + pure neutral Apple Stocks / Mercury / Linear content discipline).
+   Layer A: Clean, crisp, solid monochrome content cards & tables.
+   Layer B: Uniform Apple Regular Liquid Glass on floating chrome,
+            header capsules, popovers, tooltips, dropdowns & modals.
+   --------------------------------------------------------------- */
+:root {
+  /* Space-separated triplets: Tailwind maps every colour as
+     rgb(var(--x-rgb) / <alpha-value>) so opacity modifiers work cleanly. */
+  --bg-rgb: 244 245 247;        /* #f4f5f7 — crisp Apple alabaster matching Safari Light */
+  --card-rgb: 255 255 255;      /* #ffffff — pure crisp white content cards */
+  --subtle-rgb: 244 244 246;    /* #f4f4f6 */
+  --line-rgb: 0 0 0;            /* neutral hairline dividers = line at --line-a */
+  --line-a: 0.08;
+  --line-strong-a: 0.14;
+  --hover-a: 0.04;
+  --fg-rgb: 17 17 20;           /* #111114 — deep crisp neutral ink */
+  --muted-rgb: 82 82 91;        /* #52525b — crisp neutral zinc (WCAG AA >= 6.5:1) */
+  --brand-rgb: 0 113 227;       /* #0071e3 — official Apple system blue */
+  --brand-hover-rgb: 0 98 204;
+  --on-brand-rgb: 255 255 255;
+  --pos-rgb: 22 163 74;
+  --neg-rgb: 220 38 38;
+  --warn-rgb: 180 83 9;
+  --info-rgb: 3 105 161;
+  /* Chip text on a /15 tint of its own hue. */
+  --pos-strong-rgb: 22 101 52;
+  --neg-strong-rgb: 185 28 28;
+  --warn-strong-rgb: 146 64 14;
+
+  --shadow-e1: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.03);
+  --shadow-e2: 0 4px 16px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-e3: 0 18px 46px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-sticky: 0 1px 0 rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.04);
+
+  --track-bg: rgba(0, 0, 0, 0.08);
+
+  --chart-grid: rgba(0, 0, 0, 0.06);
+  --chart-axis: #52525b;
+  --chart-invested-stroke: rgba(17, 17, 20, 0.34);
+  --chart-invested-fill: rgba(17, 17, 20, 0.06);
+
+  /* ── Layer B: Apple Regular Liquid Glass Specular Rim (Light) ───────── */
+  --glass-rim-gradient: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.35) 20%,
+    rgba(0, 0, 0, 0.06) 50%,
+    rgba(255, 255, 255, 0.30) 80%,
+    rgba(255, 255, 255, 0.85) 100%
+  );
+
+  /* Floating Header Capsules (Apple Clear Fresnel Liquid Glass) */
+  --glass-island-bg:              linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.50) 100%);
+  --glass-island-scrolled-bg:     linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(252, 252, 254, 0.80) 100%);
+  --glass-island-border:          rgba(255, 255, 255, 0.88);
+  --glass-island-shadow:          inset 0 1.5px 1px rgba(255, 255, 255, 1), inset 0 -1.5px 2px rgba(255, 255, 255, 0.82), inset 1px 0 1px rgba(0, 0, 0, 0.045), inset -1px 0 1px rgba(0, 0, 0, 0.045), 0 0 0 0.5px rgba(0, 0, 0, 0.13), 0 10px 28px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.05);
+  --glass-island-scrolled-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 1), inset 0 -1.5px 2px rgba(255, 255, 255, 0.85), inset 1px 0 1px rgba(0, 0, 0, 0.05), inset -1px 0 1px rgba(0, 0, 0, 0.05), 0 0 0 0.5px rgba(0, 0, 0, 0.14), 0 14px 36px rgba(0, 0, 0, 0.13), 0 3px 8px rgba(0, 0, 0, 0.06);
+
+  /* Chrome Glass: floating toolbar / navigation rails */
+  --glass-chrome-bg:     linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.50) 100%);
+  --glass-chrome-border: rgba(255, 255, 255, 0.88);
+  --glass-chrome-shine:  rgba(255, 255, 255, 1);
+  --glass-chrome-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.13), 0 10px 28px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.05);
+
+  /* ── Layer A: Content Card & Nested Well tokens (Light — Solid Neutral) ─ */
+  --glass-card-bg:           rgb(var(--card-rgb));
+  --glass-card-border:       rgba(0, 0, 0, 0.08);
+  --glass-card-border-hover: rgba(0, 0, 0, 0.14);
+  --glass-card-shine:        rgba(255, 255, 255, 0);
+  --glass-card-shadow:       0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.03);
+  --glass-card-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.06), 0 10px 26px rgba(0, 0, 0, 0.05);
+
+  /* Nested inner well surface: clean neutral recess inside content cards */
+  --glass-well-bg:     #f7f8fa;
+  --glass-well-border: rgba(0, 0, 0, 0.08);
+  --glass-well-shadow: none;
+
+  /* ── Layer B: macOS Tahoe Liquid Glass Defaults (Light — driven live by ThemeProvider) */
+  --glass-island-blur:          12px;
+  --glass-island-scrolled-blur: 15px;
+  --glass-chrome-blur:          12px;
+  --glass-popover-blur:         12px;
+  --glass-menu-blur:            14px;
+  --glass-modal-blur:           15px;
+
+  --glass-popover-bg:     linear-gradient(180deg, rgba(255, 255, 255, 0.50) 0%, rgba(248, 249, 252, 0.42) 100%);
+  --glass-popover-border: rgba(255, 255, 255, 0.88);
+  --glass-popover-shine:  rgba(255, 255, 255, 1);
+  --glass-popover-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 1), inset 0 -1.5px 2px rgba(255, 255, 255, 0.82), inset 1px 0 1px rgba(0, 0, 0, 0.045), inset -1px 0 1px rgba(0, 0, 0, 0.045), 0 0 0 0.5px rgba(0, 0, 0, 0.13), 0 24px 60px rgba(0, 0, 0, 0.18), 0 4px 14px rgba(0, 0, 0, 0.07);
+  --glass-pop-filter:       blur(12px) saturate(2.0) brightness(1.04);
+  --glass-pop-divider:      rgba(0, 0, 0, 0.08);
+  --glass-pop-label:        #45454d;
+  --glass-pop-heading:      #0d0d10;
+  --glass-pop-body:         #1f1f24;
+  --glass-pop-muted:        #45454d;
+  --glass-pop-mini-bg:      rgba(0, 0, 0, 0.045);
+  --glass-pop-mini-border:  rgba(0, 0, 0, 0.065);
+  --glass-pop-mini-shine:   inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --glass-pop-caret-bg:     rgba(255, 255, 255, 0.60);
+  --glass-pop-caret-border: rgba(255, 255, 255, 0.95);
+  --glass-pop-caret-ring:   rgba(0, 0, 0, 0.13);
+
+  --glass-modal-bg:     linear-gradient(180deg, rgba(255, 255, 255, 0.61) 0%, rgba(250, 250, 252, 0.53) 100%);
+  --glass-modal-border: rgba(255, 255, 255, 0.90);
+  --glass-modal-shine:  rgba(255, 255, 255, 1);
+  --glass-modal-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 1), inset 0 -1.5px 2px rgba(255, 255, 255, 0.85), inset 1px 0 1px rgba(0, 0, 0, 0.04), inset -1px 0 1px rgba(0, 0, 0, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.13), 0 28px 68px rgba(0, 0, 0, 0.18), 0 6px 18px rgba(0, 0, 0, 0.07);
+  --glass-scrim-bg:     rgba(0, 0, 0, 0.045);
+
+  /* Dense interactive menus (Apple Liquid Glass — Light) */
+  --glass-menu-bg:      linear-gradient(180deg, rgba(255, 255, 255, 0.57) 0%, rgba(250, 250, 252, 0.49) 100%);
+
+  /* Dense data tables: single crisp opaque surface (sticky + body unified) */
+  --table-sticky-bg: #fafafa;
+  --table-body-bg:   rgb(var(--card-rgb));
+
+  /* Legacy Liquid Glass tokens preserved for backward compatibility */
+  --glass-blur:         24px;
+  --glass-saturate:     1.8;
+  --glass-bg:           rgba(255, 255, 255, 0.86);
+  --glass-bg-hover:     rgba(255, 255, 255, 0.98);
+  --glass-border:       rgba(0, 0, 0, 0.08);
+  --glass-border-b:     rgba(0, 0, 0, 0.06);
+  --glass-shine:        rgba(255, 255, 255, 0.95);
+  --glass-shadow:       rgba(0, 0, 0, 0.06);
+  --glass-float-bg:     rgba(255, 255, 255, 0.90);
+  --glass-float-border: rgba(0, 0, 0, 0.08);
+  --glass-float-shine:  rgba(255, 255, 255, 0.96);
+  --glass-float-shadow: rgba(0, 0, 0, 0.12);
+
+  /* Tile spotlight — light: ultra-subtle neutral architectural sheen */
+  --spotlight-ring-a: 0 0 0;
+  --spotlight-ring-b: 113 113 122;
+  --spotlight-inner-a: 255 255 255;
+  --spotlight-inner-b: 161 161 170;
+
+  color-scheme: light;
+}
+
+.dark {
+  --bg-rgb: 9 9 11;             /* #09090b — pure neutral obsidian matching Safari Dark */
+  --card-rgb: 19 19 22;         /* #131316 — crisp neutral graphite cards */
+  --subtle-rgb: 27 27 31;       /* #1b1b1f */
+  --line-rgb: 255 255 255;
+  --line-a: 0.09;
+  --line-strong-a: 0.16;
+  --hover-a: 0.06;
+  --fg-rgb: 244 244 246;        /* #f4f4f6 */
+  --muted-rgb: 161 161 170;     /* #a1a1aa — clean neutral zinc */
+  --brand-rgb: 41 151 255;      /* #2997ff — Apple Dark Mode System Blue */
+  --brand-hover-rgb: 74 168 255;
+  --on-brand-rgb: 255 255 255;
+  --pos-rgb: 48 209 88;         /* Apple Stocks dark green */
+  --neg-rgb: 255 69 58;         /* Apple Stocks dark red */
+  --warn-rgb: 255 179 64;
+  --info-rgb: 100 210 255;
+  --pos-strong-rgb: 48 209 88;
+  --neg-strong-rgb: 255 82 72;
+  --warn-strong-rgb: 255 190 85;
+
+  --shadow-e1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-e2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-e3: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 26px 68px rgba(0, 0, 0, 0.65);
+  --shadow-sticky: 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.50);
+
+  --track-bg: rgba(255, 255, 255, 0.09);
+
+  --chart-grid: rgba(255, 255, 255, 0.07);
+  --chart-axis: #a1a1aa;
+  --chart-invested-stroke: rgba(244, 244, 246, 0.30);
+  --chart-invested-fill: rgba(255, 255, 255, 0.08);
+
+  /* ── Layer B: Apple Regular Liquid Glass Specular Rim (Dark) ────────── */
+  --glass-rim-gradient: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.14) 20%,
+    rgba(255, 255, 255, 0.05) 50%,
+    rgba(255, 255, 255, 0.12) 80%,
+    rgba(255, 255, 255, 0.28) 100%
+  );
+
+  /* Floating Header Capsules (Safari Dark pure neutral smoked Fresnel glass) */
+  --glass-island-bg:              linear-gradient(180deg, rgba(44, 44, 50, 0.56) 0%, rgba(24, 24, 28, 0.48) 100%);
+  --glass-island-scrolled-bg:     linear-gradient(180deg, rgba(32, 32, 38, 0.86) 0%, rgba(20, 20, 24, 0.82) 100%);
+  --glass-island-border:          rgba(255, 255, 255, 0.22);
+  --glass-island-shadow:          inset 0 1.5px 1px rgba(255, 255, 255, 0.44), inset 0 -1.5px 2px rgba(255, 255, 255, 0.20), inset 1px 0 1px rgba(0, 0, 0, 0.35), inset -1px 0 1px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(0, 0, 0, 0.60), 0 12px 32px rgba(0, 0, 0, 0.55);
+  --glass-island-scrolled-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.48), inset 0 -1.5px 2px rgba(255, 255, 255, 0.22), inset 1px 0 1px rgba(0, 0, 0, 0.38), inset -1px 0 1px rgba(0, 0, 0, 0.38), 0 0 0 0.5px rgba(0, 0, 0, 0.65), 0 16px 40px rgba(0, 0, 0, 0.64);
+
+  --glass-chrome-bg:     linear-gradient(180deg, rgba(44, 44, 50, 0.56) 0%, rgba(24, 24, 28, 0.48) 100%);
+  --glass-chrome-border: rgba(255, 255, 255, 0.22);
+  --glass-chrome-shine:  rgba(255, 255, 255, 0.44);
+  --glass-chrome-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.60), 0 12px 32px rgba(0, 0, 0, 0.55);
+
+  /* ── Layer A: Content Card & Nested Well tokens (Dark — Solid Graphite) ─ */
+  --glass-card-bg:           rgb(var(--card-rgb));
+  --glass-card-border:       rgba(255, 255, 255, 0.09);
+  --glass-card-border-hover: rgba(255, 255, 255, 0.16);
+  --glass-card-shine:        rgba(255, 255, 255, 0.04);
+  --glass-card-shadow:       0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 8px 24px rgba(0, 0, 0, 0.35);
+  --glass-card-shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  --glass-well-bg:     #1a1a1f;
+  --glass-well-border: rgba(255, 255, 255, 0.09);
+  --glass-well-shadow: none;
+
+  /* ── Layer B: macOS Tahoe Liquid Glass Defaults (Dark — driven live by ThemeProvider) */
+  --glass-popover-bg:     linear-gradient(180deg, rgba(36, 36, 42, 0.44) 0%, rgba(18, 18, 22, 0.38) 100%);
+  --glass-popover-border: rgba(255, 255, 255, 0.26);
+  --glass-popover-shine:  rgba(255, 255, 255, 0.46);
+  --glass-popover-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.46), inset 0 -1.5px 2px rgba(255, 255, 255, 0.20), inset 1px 0 1px rgba(0, 0, 0, 0.35), inset -1px 0 1px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(0, 0, 0, 0.62), 0 24px 64px rgba(0, 0, 0, 0.74), 0 4px 16px rgba(0, 0, 0, 0.46);
+  --glass-popover-blur:   12px;
+  --glass-pop-filter:       blur(12px) saturate(1.9) brightness(1.06);
+  --glass-pop-divider:      rgba(255, 255, 255, 0.14);
+  --glass-pop-label:        #b4b4be;
+  --glass-pop-heading:      #ffffff;
+  --glass-pop-body:         #f0f0f3;
+  --glass-pop-muted:        #b4b4be;
+  --glass-pop-mini-bg:      rgba(255, 255, 255, 0.08);
+  --glass-pop-mini-border:  rgba(255, 255, 255, 0.14);
+  --glass-pop-mini-shine:   inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --glass-pop-caret-bg:     rgba(34, 34, 40, 0.52);
+  --glass-pop-caret-border: rgba(255, 255, 255, 0.34);
+  --glass-pop-caret-ring:   rgba(0, 0, 0, 0.55);
+
+  --glass-modal-bg:     linear-gradient(180deg, rgba(34, 34, 40, 0.54) 0%, rgba(18, 18, 22, 0.46) 100%);
+  --glass-modal-border: rgba(255, 255, 255, 0.24);
+  --glass-modal-shine:  rgba(255, 255, 255, 0.44);
+  --glass-modal-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.44), inset 0 -1.5px 2px rgba(255, 255, 255, 0.20), inset 1px 0 1px rgba(0, 0, 0, 0.35), inset -1px 0 1px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(0, 0, 0, 0.65), 0 28px 72px rgba(0, 0, 0, 0.72);
+  --glass-scrim-bg:     rgba(0, 0, 0, 0.30);
+
+  /* Dense interactive menus (Apple Liquid Glass — Dark) */
+  --glass-menu-bg:      linear-gradient(180deg, rgba(34, 34, 40, 0.50) 0%, rgba(18, 18, 22, 0.44) 100%);
+
+  /* Dense data tables: single crisp opaque graphite surface */
+  --table-sticky-bg: #16161a;
+  --table-body-bg:   rgb(var(--card-rgb));
+
+  /* Legacy Liquid Glass tokens preserved for backward compatibility */
+  --glass-blur:         24px;
+  --glass-saturate:     1.6;
+  --glass-bg:           rgba(255, 255, 255, 0.06);
+  --glass-bg-hover:     rgba(255, 255, 255, 0.10);
+  --glass-border:       rgba(255, 255, 255, 0.10);
+  --glass-border-b:     rgba(255, 255, 255, 0.08);
+  --glass-shine:        rgba(255, 255, 255, 0.14);
+  --glass-shadow:       rgba(0, 0, 0, 0.40);
+  --glass-float-bg:     rgba(26, 26, 30, 0.90);
+  --glass-float-border: rgba(255, 255, 255, 0.12);
+  --glass-float-shine:  rgba(255, 255, 255, 0.18);
+  --glass-float-shadow: rgba(0, 0, 0, 0.52);
+
+  /* Tile spotlight — dark: ultra-subtle neutral white/silver rim */
+  --spotlight-ring-a: 255 255 255;
+  --spotlight-ring-b: 161 161 170;
+  --spotlight-inner-a: 255 255 255;
+  --spotlight-inner-b: 161 161 170;
+
+  color-scheme: dark;
+}
+
+/* Legacy colour variables, derived from the triplets. Components use these in
+   inline styles (var(--card), var(--muted), var(--line) …). Declared on both
+   selectors so a nested `.dark` subtree resolves its own values. */
+:root,
+.dark {
+  --bg: rgb(var(--bg-rgb));
+  --card: rgb(var(--card-rgb));
+  --subtle: rgb(var(--subtle-rgb));
+  --hover: rgb(var(--line-rgb) / var(--hover-a));
+  --border: rgb(var(--line-rgb) / var(--line-a));
+  --border-strong: rgb(var(--line-rgb) / var(--line-strong-a));
+  --line: var(--border);
+  --fg: rgb(var(--fg-rgb));
+  --muted: rgb(var(--muted-rgb));
+  --brand: rgb(var(--brand-rgb));
+  --brand-hover: rgb(var(--brand-hover-rgb));
+  --on-brand: rgb(var(--on-brand-rgb));
+  --pos: rgb(var(--pos-rgb));
+  --neg: rgb(var(--neg-rgb));
+  --warn: rgb(var(--warn-rgb));
+  --info: rgb(var(--info-rgb));
+  --pos-strong: rgb(var(--pos-strong-rgb));
+  --neg-strong: rgb(var(--neg-strong-rgb));
+  --warn-strong: rgb(var(--warn-strong-rgb));
+  --color-line: var(--border);
+  --color-muted: var(--muted);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    color: rgb(var(--fg-rgb));
+    background: var(--bg);
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  /* Global keyboard focus ring. Zero specificity (:where) so any component
+     class or `focus-visible:` utility overrides it. */
+  :where(:focus-visible) {
+    outline: 2px solid rgb(var(--brand-rgb));
+    outline-offset: 2px;
+  }
+
+  /* ── Layer A Canvas Backdrop: Pure Neutral Architectural Lift ──────────
+     Zero blue wash, zero navy haze — seamlessly aligned with Safari chrome. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(70% 35% at 50% 0%, rgba(255, 255, 255, 0.85) 0%, transparent 70%),
+      linear-gradient(180deg, #f8f9fa 0%, #f3f4f6 50%, #eff0f3 100%);
+  }
+
+  .dark body::before {
+    background:
+      radial-gradient(70% 35% at 50% 0%, rgba(255, 255, 255, 0.035) 0%, transparent 70%),
+      linear-gradient(180deg, #0d0d10 0%, #09090b 55%, #070709 100%);
+  }
+}
+
+@layer components {
+  /* ── 0. Directional 1px Apple Liquid Glass Specular Rim ─────────────────
+     Applied STRICTLY to Layer B floating Liquid Glass surfaces (never to
+     Layer A content cards, tables, or inner wells). Zero-specificity :where()
+     sets position: relative so fixed/absolute/sticky always win cleanly. */
+  :where(
+    .glass-island,
+    .glass-pill-island,
+    .glass-chrome,
+    .glass-popover,
+    .glass-menu,
+    .glass-modal,
+    .glass-lens-thumb
+  ) {
+    position: relative;
+  }
+
+  :is(
+    .glass-island,
+    .glass-pill-island,
+    .glass-chrome,
+    .glass-popover,
+    .glass-menu,
+    .glass-modal,
+    .glass-lens-thumb
+  )::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--glass-rim-gradient);
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .glass-lens-thumb::before {
+    z-index: 1;
+  }
+
+  /* ── 1. Layer B: Floating Header Capsules (System Liquid Glass) ──────── */
+  .glass-island,
+  .glass-pill-island {
+    background: var(--glass-island-bg);
+    -webkit-backdrop-filter: blur(var(--glass-island-blur)) saturate(2.0) brightness(1.04);
+    backdrop-filter: blur(var(--glass-island-blur)) saturate(2.0) brightness(1.04);
+    border: 1px solid var(--glass-island-border);
+    box-shadow: var(--glass-island-shadow);
+  }
+  .dark .glass-island,
+  .dark .glass-pill-island {
+    -webkit-backdrop-filter: blur(var(--glass-island-blur)) saturate(1.9) brightness(1.06);
+    backdrop-filter: blur(var(--glass-island-blur)) saturate(1.9) brightness(1.06);
+  }
+  .glass-island--scrolled,
+  .header-scrolled .glass-island,
+  .header-scrolled .glass-pill-island {
+    background: var(--glass-island-scrolled-bg);
+    -webkit-backdrop-filter: blur(var(--glass-island-scrolled-blur)) saturate(1.9) brightness(1.03);
+    backdrop-filter: blur(var(--glass-island-scrolled-blur)) saturate(1.9) brightness(1.03);
+    box-shadow: var(--glass-island-scrolled-shadow);
+  }
+  .dark .glass-island--scrolled,
+  .dark .header-scrolled .glass-island,
+  .dark .header-scrolled .glass-pill-island {
+    -webkit-backdrop-filter: blur(var(--glass-island-scrolled-blur)) saturate(1.85) brightness(1.05);
+    backdrop-filter: blur(var(--glass-island-scrolled-blur)) saturate(1.85) brightness(1.05);
+  }
+
+  /* ── 1b. Chrome Glass: floating header / navigation / toolbar rail ───── */
+  .glass-chrome {
+    background: var(--glass-chrome-bg);
+    -webkit-backdrop-filter: blur(var(--glass-chrome-blur)) saturate(2.0) brightness(1.04);
+    backdrop-filter: blur(var(--glass-chrome-blur)) saturate(2.0) brightness(1.04);
+    border: 1px solid var(--glass-chrome-border);
+    box-shadow:
+      inset 0 1.5px 1px var(--glass-chrome-shine),
+      var(--glass-chrome-shadow);
+  }
+  .dark .glass-chrome {
+    -webkit-backdrop-filter: blur(var(--glass-chrome-blur)) saturate(1.9) brightness(1.06);
+    backdrop-filter: blur(var(--glass-chrome-blur)) saturate(1.9) brightness(1.06);
+  }
+
+  /* ── 2. Layer A: Content Cards (Solid Neutral — NO Liquid Glass) ─────── */
+  .glass-card,
+  .card {
+    background: rgb(var(--card-rgb));
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    box-shadow: var(--glass-card-shadow);
+  }
+  .card-hover {
+    transition-property: background-color, border-color, box-shadow, transform;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .card-hover:hover {
+    border-color: var(--glass-card-border-hover);
+    box-shadow: var(--glass-card-shadow-hover);
+  }
+  .card-pad {
+    @apply p-4 sm:p-5;
+  }
+  .card-head {
+    @apply flex items-start justify-between gap-3 mb-3;
+  }
+  .card-title {
+    @apply text-sm font-semibold text-fg leading-5;
+  }
+  .card-sub {
+    @apply text-xs text-muted leading-4 mt-0.5;
+  }
+
+  /* ── 3. Layer A: Data Card (Unified Opaque Table Surface) ────────────── */
+  .card-data {
+    background: var(--table-body-bg);
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    box-shadow: var(--glass-card-shadow);
+  }
+  .table-sticky-cell,
+  .bg-table-sticky {
+    background-color: var(--table-sticky-bg);
+  }
+  .bg-table-body {
+    background-color: var(--table-body-bg);
+  }
+
+  /* ── 4. Layer B: System Liquid Glass Popovers & Dropdowns ────────────── */
+  .glass-popover {
+    background: var(--glass-popover-bg);
+    -webkit-backdrop-filter: blur(var(--glass-popover-blur)) saturate(2.0) brightness(1.04);
+    backdrop-filter: blur(var(--glass-popover-blur)) saturate(2.0) brightness(1.04);
+    border: 1px solid var(--glass-popover-border);
+    border-radius: 1.125rem;
+    box-shadow: var(--glass-popover-shadow);
+  }
+  .dark .glass-popover {
+    -webkit-backdrop-filter: blur(var(--glass-popover-blur)) saturate(1.9) brightness(1.06);
+    backdrop-filter: blur(var(--glass-popover-blur)) saturate(1.9) brightness(1.06);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  /* ── 4b. Layer B: System Liquid Glass for Control Menus ──────────────── */
+  .glass-menu {
+    background: var(--glass-menu-bg);
+    -webkit-backdrop-filter: blur(var(--glass-menu-blur)) saturate(1.95) brightness(1.04);
+    backdrop-filter: blur(var(--glass-menu-blur)) saturate(1.95) brightness(1.04);
+    border: 1px solid rgba(255, 255, 255, 0.90);
+    border-radius: 1rem;
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 1),
+      inset 0 -1px 1.5px rgba(255, 255, 255, 0.8),
+      0 0 0 0.5px rgba(0, 0, 0, 0.12),
+      0 24px 60px rgba(0, 0, 0, 0.16),
+      0 4px 14px rgba(0, 0, 0, 0.06);
+  }
+  .dark .glass-menu {
+    -webkit-backdrop-filter: blur(var(--glass-menu-blur)) saturate(1.85) brightness(1.06);
+    backdrop-filter: blur(var(--glass-menu-blur)) saturate(1.85) brightness(1.06);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.38),
+      inset 0 -1px 1.5px rgba(255, 255, 255, 0.16),
+      0 0 0 0.5px rgba(0, 0, 0, 0.65),
+      0 24px 64px rgba(0, 0, 0, 0.72),
+      0 4px 16px rgba(0, 0, 0, 0.45);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  /* ── 5. Layer B: System Liquid Glass Modals & Scrim ──────────────────── */
+  .glass-modal {
+    background: var(--glass-modal-bg);
+    -webkit-backdrop-filter: blur(var(--glass-modal-blur)) saturate(2.0) brightness(1.04);
+    backdrop-filter: blur(var(--glass-modal-blur)) saturate(2.0) brightness(1.04);
+    border: 1px solid var(--glass-modal-border);
+    border-radius: 1.25rem;
+    box-shadow: var(--glass-modal-shadow);
+  }
+  .dark .glass-modal {
+    -webkit-backdrop-filter: blur(var(--glass-modal-blur)) saturate(1.9) brightness(1.06);
+    backdrop-filter: blur(var(--glass-modal-blur)) saturate(1.9) brightness(1.06);
+  }
+
+  /* ── macOS Control Center pill slider for live Liquid Glass intensity ── */
+  .glass-range-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 20px;
+    border-radius: 9999px;
+    background: linear-gradient(
+      90deg,
+      rgba(0, 113, 227, 0.85) 0%,
+      rgba(0, 113, 227, 0.85) var(--slider-pct, 35%),
+      rgba(15, 23, 42, 0.10) var(--slider-pct, 35%),
+      rgba(15, 23, 42, 0.10) 100%
+    );
+    border: 1px solid rgba(15, 23, 42, 0.10);
+    cursor: pointer;
+    outline: none;
+  }
+  .dark .glass-range-slider {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.90) 0%,
+      rgba(255, 255, 255, 0.90) var(--slider-pct, 35%),
+      rgba(255, 255, 255, 0.14) var(--slider-pct, 35%),
+      rgba(255, 255, 255, 0.14) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .glass-range-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.14);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    transition: transform 120ms ease;
+  }
+  .glass-range-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.08);
+  }
+  .glass-range-slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.14);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+  .glass-scrim {
+    background: var(--glass-scrim-bg);
+    -webkit-backdrop-filter: blur(9px) saturate(1.2);
+    backdrop-filter: blur(9px) saturate(1.2);
+  }
+  .dark .glass-scrim {
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
+    backdrop-filter: blur(10px) saturate(1.2);
+  }
+
+  /* ── 6. Pill & Control Surfaces: crisp neutral capsule controls ──────── */
+  .glass-control,
+  .glass-pill {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 var(--glass-shine),
+      0 1px 3px var(--glass-shadow);
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
+  }
+  .glass-pill {
+    border-radius: 9999px;
+  }
+  .glass-control:hover,
+  .glass-pill:hover {
+    background: var(--glass-bg-hover);
+    border-color: var(--glass-card-border-hover);
+  }
+  .glass-control:active,
+  .glass-pill:active {
+    transform: scale(0.985);
+  }
+
+  /* ── 7. Layer A: Nested Inner Well (Clean Neutral Recess, Zero Shadow) ─ */
+  .glass-well {
+    background: var(--glass-well-bg);
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    box-shadow: none;
+  }
+
+  /* ── 8. Layer B: Apple iOS 26 / macOS Tahoe Expanding Liquid Glass Droplet ── */
+  .glass-lens-hover {
+    background: rgba(15, 23, 42, 0.045);
+    border: 1px solid rgba(15, 23, 42, 0.05);
+  }
+  .dark .glass-lens-hover {
+    background: rgba(255, 255, 255, 0.065);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* Resting pill (z-0 behind crisp text) */
+  .glass-droplet,
+  .glass-lens-thumb {
+    z-index: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(244, 246, 251, 0.78) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 1),
+      inset 0 -1px 2px rgba(0, 113, 227, 0.08),
+      0 0 0 0.5px rgba(0, 0, 0, 0.08),
+      0 3px 10px rgba(0, 0, 0, 0.09),
+      0 1px 2px rgba(0, 0, 0, 0.06);
+    transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+  /* Nighttime resting pill: calm smoked-matte graphite with grounded shadowed bottom arc */
+  .dark .glass-droplet,
+  .dark .glass-lens-thumb {
+    background: linear-gradient(
+      180deg,
+      rgba(58, 58, 66, 0.72) 0%,
+      rgba(36, 36, 42, 0.64) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 -1.5px 2px rgba(0, 0, 0, 0.45),
+      0 0 0 0.5px rgba(0, 0, 0, 0.60),
+      0 4px 12px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Lifted & Expanded Clear Liquid Glass Droplet (z-20 refracting over labels during travel/drag!) */
+  .glass-droplet[data-lifted="true"] {
+    z-index: 20;
+    background: radial-gradient(
+      120% 100% at 50% 0%,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(255, 255, 255, 0.14) 55%,
+      rgba(255, 255, 255, 0.26) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.96);
+    -webkit-backdrop-filter: blur(0.4px) saturate(1.9) brightness(1.06);
+    backdrop-filter: var(--lg-refract-url, ) blur(0.4px) saturate(1.9) brightness(1.06);
+    box-shadow:
+      inset 0 2.5px 3px rgba(255, 255, 255, 1),
+      inset 0 -2px 4px rgba(0, 113, 227, 0.22),
+      inset 2px 0 3px rgba(56, 189, 248, 0.18),
+      inset -2px 0 3px rgba(168, 85, 247, 0.14),
+      0 0 0 0.5px rgba(0, 0, 0, 0.10),
+      0 10px 26px rgba(0, 0, 0, 0.14),
+      0 3px 8px rgba(0, 0, 0, 0.08);
+  }
+  /* Nighttime lifted droplet: Apple Dark Mode smoked-matte satin glass with shadowed arc (no neon glow) */
+  .dark .glass-droplet[data-lifted="true"] {
+    z-index: 20;
+    background: linear-gradient(
+      180deg,
+      rgba(56, 56, 64, 0.38) 0%,
+      rgba(26, 26, 32, 0.24) 60%,
+      rgba(16, 16, 20, 0.34) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    -webkit-backdrop-filter: blur(1.5px) saturate(1.35) brightness(1.02);
+    backdrop-filter: var(--lg-refract-url, ) blur(1.5px) saturate(1.35) brightness(1.02);
+    box-shadow:
+      inset 0 1.5px 1.5px rgba(255, 255, 255, 0.26),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.55),
+      inset 1px 0 2px rgba(255, 255, 255, 0.08),
+      inset -1px 0 2px rgba(255, 255, 255, 0.08),
+      0 0 0 0.5px rgba(0, 0, 0, 0.72),
+      0 14px 32px rgba(0, 0, 0, 0.72),
+      0 4px 10px rgba(0, 0, 0, 0.50);
+  }
+
+  /* ── Legacy `.glass` & `.glass-surface` aliases ──────────────────────── */
+  .glass {
+    background: var(--glass-island-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-island-border);
+    box-shadow: var(--glass-island-shadow);
+  }
+  .glass:hover {
+    background: var(--glass-island-scrolled-bg);
+  }
+
+  .glass-surface {
+    background: rgb(var(--card-rgb));
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    box-shadow: var(--glass-card-shadow);
+  }
+
+  /* ── Chips ───────────────────────────────────────────────────────────── */
+  .chip {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-medium;
+    font-size: 11px;
+    line-height: 14px;
+    letter-spacing: 0.02em;
+  }
+  .chip-pos {
+    background: rgb(var(--pos-rgb) / 0.12);
+    border-color: rgb(var(--pos-rgb) / 0.25);
+    color: rgb(var(--pos-strong-rgb));
+  }
+  .chip-neg {
+    background: rgb(var(--neg-rgb) / 0.12);
+    border-color: rgb(var(--neg-rgb) / 0.25);
+    color: rgb(var(--neg-strong-rgb));
+  }
+  .chip-warn {
+    background: rgb(var(--warn-rgb) / 0.14);
+    border-color: rgb(var(--warn-rgb) / 0.28);
+    color: rgb(var(--warn-strong-rgb));
+  }
+  .chip-brand {
+    background: rgb(var(--brand-rgb) / 0.12);
+    border-color: rgb(var(--brand-rgb) / 0.25);
+    color: rgb(var(--brand-rgb));
+  }
+  .chip-neutral {
+    background: rgb(var(--subtle-rgb));
+    border-color: var(--border);
+    color: rgb(var(--muted-rgb));
+  }
+  .dark .chip-neutral {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.11);
+    color: rgb(var(--muted-rgb));
+  }
+
+  /* ── Numbers / clean neutral skeleton ────────────────────────────────── */
+  .num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .skeleton {
+    @apply relative overflow-hidden rounded-md;
+    background: linear-gradient(
+      110deg,
+      rgba(0, 0, 0, 0.045) 20%,
+      rgba(0, 0, 0, 0.085) 45%,
+      rgba(0, 0, 0, 0.045) 70%
+    );
+    background-size: 220% 100%;
+    animation: glass-shimmer 1.8s ease-in-out infinite;
+  }
+  .dark .skeleton {
+    background: linear-gradient(
+      110deg,
+      rgba(255, 255, 255, 0.045) 20%,
+      rgba(255, 255, 255, 0.10) 45%,
+      rgba(255, 255, 255, 0.045) 70%
+    );
+    background-size: 220% 100%;
+  }
+
+  /* ── Layer A: Neutral Gain / Loss Tiles (Color Lives on Text & Status) ─ */
+  .tile-gain,
+  .tile-loss {
+    background: rgb(var(--card-rgb));
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    box-shadow: var(--glass-card-shadow);
+    transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  }
+  .tile-interactive {
+    cursor: pointer;
+  }
+  .tile-gain.tile-interactive:hover,
+  .tile-loss.tile-interactive:hover {
+    border-color: var(--glass-card-border-hover);
+    box-shadow: var(--glass-card-shadow-hover);
+  }
+
+  /* ── Buttons ─────────────────────────────────────────────────────────── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150;
+  }
+  .btn-primary {
+    @apply btn text-on-brand;
+    background: rgb(var(--brand-rgb));
+    border: 1px solid rgb(var(--brand-rgb));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 2px 8px rgb(var(--brand-rgb) / 0.28);
+  }
+  .btn-primary:hover {
+    background: rgb(var(--brand-hover-rgb));
+    border-color: rgb(var(--brand-hover-rgb));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      0 4px 14px rgb(var(--brand-rgb) / 0.34);
+    transform: translateY(-0.5px);
+  }
+  .btn-primary:active {
+    transform: scale(0.985);
+  }
+  .dark .btn-primary {
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 4px 16px rgb(var(--brand-rgb) / 0.30);
+  }
+  .btn-ghost {
+    @apply btn text-fg/80;
+    background: rgb(var(--card-rgb));
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+  .btn-ghost:hover {
+    background: rgb(var(--subtle-rgb));
+    color: rgb(var(--fg-rgb));
+    border-color: var(--border-strong);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    transform: translateY(-0.5px);
+  }
+  .btn-ghost:active {
+    transform: scale(0.985);
+  }
+  .dark .btn-ghost {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.11);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  }
+  .dark .btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  /* Sleek integrated pill controls inside a floating Liquid Glass island
+     (placed after .dark .btn-ghost so it always wins cleanly in the cascade) */
+  .glass-island :is(.btn-ghost, .glass-pill, .glass-control),
+  .dark .glass-island :is(.btn-ghost, .glass-pill, .glass-control) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    border-radius: 9999px;
+  }
+  .glass-island .btn-ghost {
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
+  .glass-island :is(.btn-ghost, .glass-pill, .glass-control):hover,
+  .dark .glass-island :is(.btn-ghost, .glass-pill, .glass-control):hover {
+    background: rgba(0, 0, 0, 0.05);
+    border-color: transparent;
+    box-shadow: none;
+    transform: none;
+  }
+  .dark .glass-island :is(.btn-ghost, .glass-pill, .glass-control):hover {
+    background: rgba(255, 255, 255, 0.10);
+  }
+  .btn-secondary {
+    @apply btn text-fg;
+    background: rgb(var(--card-rgb));
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-e1);
+  }
+  .btn-secondary:hover {
+    background: rgb(var(--subtle-rgb));
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-e2);
+  }
+  .btn-secondary:active {
+    transform: scale(0.985);
+  }
+  .btn-danger {
+    @apply btn;
+    color: #ffffff;
+    background: rgb(var(--neg-strong-rgb));
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 3px 10px rgb(var(--neg-rgb) / 0.24);
+  }
+  .btn-danger:hover {
+    background: rgb(var(--neg-strong-rgb) / 0.9);
+  }
+  .btn-danger:active {
+    transform: scale(0.985);
+  }
+  .dark .btn-danger {
+    color: rgb(var(--on-brand-rgb));
+  }
+  .btn-sm {
+    @apply px-2.5 py-1 text-xs rounded-lg gap-1;
+  }
+  .btn-lg {
+    @apply px-4 py-2.5 text-sm;
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"],
+  .btn-primary:disabled,
+  .btn-ghost:disabled,
+  .btn-secondary:disabled,
+  .btn-danger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ── KPI labels / values ─────────────────────────────────────────────── */
+  .kpi-label {
+    @apply text-xs uppercase tracking-wider text-muted;
+  }
+  .kpi-value {
+    @apply text-2xl font-semibold tracking-tight;
+  }
+  .num-pos {
+    color: var(--pos);
+  }
+  .num-neg {
+    color: var(--neg);
+  }
+
+  /* ── Input fields ────────────────────────────────────────────────────── */
+  .input-base {
+    @apply rounded-xl px-2.5 py-1.5 text-sm outline-none text-fg placeholder:text-muted;
+    background: rgb(var(--card-rgb));
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+  .input-base:focus {
+    background: rgb(var(--card-rgb));
+    border-color: rgb(var(--brand-rgb) / 0.65);
+    box-shadow: 0 0 0 3px rgb(var(--brand-rgb) / 0.14);
+  }
+  .dark .input-base {
+    background: rgb(var(--subtle-rgb));
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+  }
+  /* iOS Safari zooms the page when an input is below 16px — keep inputs at 16px on phones only. */
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+    select,
+    textarea { font-size: 16px !important; }
+  }
+  .dark .input-base:focus {
+    background: rgb(var(--subtle-rgb));
+    border-color: rgb(var(--brand-rgb) / 0.70);
+    box-shadow: 0 0 0 3px rgb(var(--brand-rgb) / 0.18);
+  }
+
+  /* ── Anti-nesting rule: prevent double backdrop-filter & nested shadows ─ */
+  :is(.glass-chrome, .glass-island, .glass-pill-island, .glass-card, .card, .card-data, .glass-surface, .glass-popover, .glass-menu, .glass-modal)
+    :is(.glass-island, .glass-pill-island, .glass-control, .glass-pill, .btn-ghost, .input-base, .tile-gain, .tile-loss) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  /* Nested cards inside content cards step cleanly to the neutral well recess */
+  :is(.glass-card, .card) :is(.glass-card, .card, .tile-gain, .tile-loss):not(.skeleton) {
+    background: var(--glass-well-bg);
+    box-shadow: none;
+  }
+  :is(.glass-card, .card) :is(.glass-card, .card, .tile-gain, .tile-loss).card-hover:hover,
+  :is(.glass-card, .card) :is(.tile-gain, .tile-loss).tile-interactive:hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  }
+  .dark :is(.glass-card, .card) :is(.glass-card, .card, .tile-gain, .tile-loss).card-hover:hover,
+  .dark :is(.glass-card, .card) :is(.tile-gain, .tile-loss).tile-interactive:hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.30);
+  }
+
+  /* ── SpotlightCard: ultra-subtle neutral architectural sheen ─────────── */
+  .spotlight-card {
+    --glow-x: -9999px;
+    --glow-y: -9999px;
+    --glow-alpha: 0;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  /* Magnetic float — transform driven in JS (translate only, no tilt). */
+  .spotlight-card--float {
+    will-change: transform;
+    backface-visibility: hidden;
+  }
+
+  /* 1. Subtle neutral border rim sheen */
+  .spotlight-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+
+    background: radial-gradient(
+      280px circle at var(--glow-x) var(--glow-y),
+      rgb(var(--spotlight-ring-a) / calc(0.14 * var(--glow-alpha))) 0%,
+      rgb(var(--spotlight-ring-b) / calc(0.08 * var(--glow-alpha))) 36%,
+      transparent 64%
+    );
+
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* 2. Whisper-soft neutral surface sheen */
+  .spotlight-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+
+    background: radial-gradient(
+      340px circle at var(--glow-x) var(--glow-y),
+      rgb(var(--spotlight-inner-a) / calc(0.04 * var(--glow-alpha))) 0%,
+      rgb(var(--spotlight-inner-b) / calc(0.02 * var(--glow-alpha))) 45%,
+      transparent 70%
+    );
+
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Dark mode spotlight — crisp subtle neutral silver rim (zero blue glow) */
+  .dark .spotlight-card::before {
+    padding: 1px;
+    background: radial-gradient(
+      300px circle at var(--glow-x) var(--glow-y),
+      rgb(255 255 255 / calc(0.24 * var(--glow-alpha))) 0%,
+      rgb(var(--spotlight-ring-b) / calc(0.12 * var(--glow-alpha))) 34%,
+      transparent 64%
+    );
+  }
+  .dark .spotlight-card::after {
+    inset: 0;
+    background: radial-gradient(
+      360px circle at var(--glow-x) var(--glow-y),
+      rgb(var(--spotlight-inner-a) / calc(0.045 * var(--glow-alpha))) 0%,
+      rgb(var(--spotlight-inner-b) / calc(0.02 * var(--glow-alpha))) 42%,
+      transparent 68%
+    );
+    z-index: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spotlight-card::before,
+    .spotlight-card::after {
+      display: none;
+    }
+    .spotlight-card--float {
+      transform: none !important;
+      will-change: auto;
+    }
+  }
+
+  /* Theme toggle: header/toolbars react immediately; dense tables morph slower. */
+  .theme-morph-fast {
+    transition-property: background-color, color, border-color, box-shadow;
+    transition-duration: 0.14s;
+    transition-timing-function: ease;
+  }
+
+  .theme-table-morph,
+  .theme-table-morph :where(thead, tbody, tfoot, tr, th, td) {
+    transition-property: background-color, color, border-color;
+    transition-duration: 0.85s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: 55ms;
+  }
+
+  /* Login page: translucid moving layers */
+  .login-ambient {
+    @apply pointer-events-none absolute inset-0 z-0 overflow-hidden;
+  }
+  .login-ambient-veil {
+    @apply absolute inset-0;
+    background: linear-gradient(
+      180deg,
+      rgba(var(--fg-rgb) / 0.03) 0%,
+      transparent 40%,
+      rgba(var(--fg-rgb) / 0.02) 100%
+    );
+  }
+  .login-ambient-glass {
+    @apply absolute inset-0;
+    -webkit-backdrop-filter: blur(1px);
+    backdrop-filter: blur(1px);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .dark .login-ambient-glass {
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .login-ambient-shine {
+    @apply absolute inset-0 mix-blend-soft-light dark:mix-blend-overlay;
+    background: linear-gradient(
+      125deg,
+      transparent 30%,
+      rgba(255, 255, 255, 0.12) 48%,
+      rgba(255, 255, 255, 0.06) 52%,
+      transparent 70%
+    );
+    animation: login-shine 18s ease-in-out infinite;
+  }
+  .dark .login-ambient-shine {
+    background: linear-gradient(
+      125deg,
+      transparent 35%,
+      rgba(255, 255, 255, 0.04) 50%,
+      transparent 65%
+    );
+  }
+  .login-orb {
+    @apply absolute rounded-full blur-3xl;
+    opacity: 0.10;
+  }
+  .login-orb-1 {
+    width: min(85vmin, 720px);
+    height: min(85vmin, 720px);
+    top: -12%;
+    left: -8%;
+    background: radial-gradient(
+      circle,
+      rgba(var(--brand-rgb) / 0.45) 0%,
+      rgba(var(--brand-rgb) / 0.06) 45%,
+      transparent 70%
+    );
+    animation: login-drift-1 32s ease-in-out infinite alternate;
+  }
+  .login-orb-2 {
+    width: min(70vmin, 600px);
+    height: min(70vmin, 600px);
+    bottom: -18%;
+    right: -12%;
+    background: radial-gradient(
+      circle,
+      rgba(var(--pos-rgb) / 0.35) 0%,
+      rgba(var(--pos-rgb) / 0.05) 50%,
+      transparent 72%
+    );
+    animation: login-drift-2 40s ease-in-out infinite alternate;
+  }
+  .login-orb-3 {
+    width: min(45vmin, 400px);
+    height: min(45vmin, 400px);
+    top: 38%;
+    right: 5%;
+    background: radial-gradient(
+      circle,
+      rgba(var(--brand-rgb) / 0.18) 0%,
+      transparent 65%
+    );
+    animation: login-drift-3 24s ease-in-out infinite alternate;
+  }
+  .login-orb-4 {
+    width: min(50vmin, 480px);
+    height: min(50vmin, 480px);
+    bottom: 22%;
+    left: 2%;
+    background: radial-gradient(
+      circle,
+      rgba(var(--neg-rgb) / 0.12) 0%,
+      transparent 68%
+    );
+    animation: login-drift-4 28s ease-in-out infinite alternate;
+  }
+  .login-mesh {
+    @apply absolute inset-0 opacity-[0.10] dark:opacity-[0.07];
+    background-image: radial-gradient(
+        rgba(var(--fg-rgb) / 0.1) 0.6px,
+        transparent 0.6px
+      );
+    background-size: 20px 20px;
+    animation: login-mesh 80s linear infinite;
+  }
+}
+
+@keyframes glass-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes login-drift-1 {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    transform: translate(4%, 6%) scale(1.06);
+  }
+}
+@keyframes login-drift-2 {
+  0% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  100% {
+    transform: translate(-5%, -4%) scale(1.08) rotate(8deg);
+  }
+}
+@keyframes login-drift-3 {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(-8%, 5%) scale(0.95);
+  }
+}
+@keyframes login-drift-4 {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate(6%, -5%) scale(1.04) rotate(-5deg);
+  }
+}
+@keyframes login-shine {
+  0%,
+  100% {
+    transform: translate(-20%, 10%) rotate(-8deg) scale(1.2);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate(15%, -5%) rotate(4deg) scale(1.35);
+    opacity: 0.55;
+  }
+}
+@keyframes login-mesh {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(-20px, -20px);
+  }
+}
+
+/* ── Dropdown & Modal entrance animations ──────────────────────────────────
+   Never use `both`/`forwards` or `scale()` on backdrop-filter surfaces:
+   holding fill-mode creates a persistent Backdrop Root and scale() causes
+   WebKit/Safari to flash the blurred backdrop for a frame on open. */
+@keyframes dropdown-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.dropdown-open {
+  animation: dropdown-enter 90ms ease-out;
+}
+
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-enter {
+  animation: modal-enter 110ms ease-out;
+}
+
+@keyframes glass-tab-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes glass-page-enter-right {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes glass-page-enter-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.glass-tab-enter {
+  animation: glass-tab-enter 230ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.glass-page-enter-right {
+  animation: glass-page-enter-right 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.glass-page-enter-left {
+  animation: glass-page-enter-left 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ── Table row crisp hover (no backdrop-filter on rows) ──────────────────── */
+.tr-hover {
+  transition: background-color 0.12s ease;
+}
+.tr-hover:hover {
+  background-color: var(--hover);
+}
+.dark .tr-hover:hover {
+  background-color: rgba(255, 255, 255, 0.045);
+}
+
+/* ── WCAG AA Chart Axis Contrast ─────────────────────────────────────────── */
+.recharts-cartesian-axis-tick-value,
+.recharts-cartesian-axis-tick text {
+  fill: var(--chart-axis);
+}
+
+/* Legacy call sites pair `bg-brand` (and pos/neg badges) with a hard-coded
+   `text-white`; ensure on-brand contrast in dark mode. */
+.dark :is(.bg-brand, .bg-pos, .bg-neg).text-white {
+  color: rgb(var(--on-brand-rgb));
+}
+/* Apple HIG Dark Mode Blue: keep text-brand bright #2997ff, use deeper #0071e3
+   on filled pills/buttons so white label text clears WCAG AA (4.70:1). */
+.dark .bg-brand,
+.dark .btn-primary {
+  background-color: #0071e3;
+}
+.dark .btn-primary:hover {
+  background-color: #0077ed;
+}
+
+/* Ensure active Analyze tab pills (`glass-lens-thumb text-brand`) pop crisply
+   over dark smoked glass (unlayered so it wins cleanly over Tailwind utilities). */
+.dark .glass-lens-thumb.text-brand {
+  color: #64b5ff;
+}
+
+/* ── Fallback when backdrop-filter is unsupported ────────────────────────── */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-island-bg: rgba(255, 255, 255, 0.96);
+    --glass-island-scrolled-bg: rgba(255, 255, 255, 0.98);
+    --glass-chrome-bg: rgba(255, 255, 255, 0.96);
+    --glass-popover-bg: rgba(255, 255, 255, 0.98);
+    --glass-menu-bg: rgba(255, 255, 255, 0.98);
+    --glass-modal-bg: rgba(255, 255, 255, 0.99);
+    --glass-bg: rgba(255, 255, 255, 0.96);
+    --glass-float-bg: rgba(255, 255, 255, 0.98);
+  }
+  .dark {
+    --glass-island-bg: rgba(24, 24, 27, 0.96);
+    --glass-island-scrolled-bg: rgba(24, 24, 27, 0.98);
+    --glass-chrome-bg: rgba(24, 24, 27, 0.96);
+    --glass-popover-bg: rgba(24, 24, 27, 0.98);
+    --glass-menu-bg: rgba(24, 24, 27, 0.98);
+    --glass-modal-bg: rgba(22, 22, 26, 0.99);
+    --glass-bg: rgba(27, 27, 31, 0.96);
+    --glass-float-bg: rgba(24, 24, 27, 0.98);
+  }
+}
+
+/* ── Accessibility: prefers-reduced-transparency ─────────────────────────── */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-island-bg: #ffffff;
+    --glass-island-scrolled-bg: #ffffff;
+    --glass-chrome-bg: #ffffff;
+    --glass-popover-bg: #ffffff;
+    --glass-menu-bg: #ffffff;
+    --glass-modal-bg: #ffffff;
+    --glass-bg: #ffffff;
+    --glass-float-bg: #ffffff;
+    --table-sticky-bg: #fafafa;
+    --table-body-bg: #ffffff;
+  }
+  .dark {
+    --glass-island-bg: #18181b;
+    --glass-island-scrolled-bg: #18181b;
+    --glass-chrome-bg: #18181b;
+    --glass-popover-bg: #18181b;
+    --glass-menu-bg: #18181b;
+    --glass-modal-bg: #16161a;
+    --glass-bg: #1b1b1f;
+    --glass-float-bg: #18181b;
+    --table-sticky-bg: #16161a;
+    --table-body-bg: #131316;
+  }
+  .glass-island,
+  .glass-pill-island,
+  .glass-chrome,
+  .glass-card,
+  .card,
+  .card-data,
+  .glass-surface,
+  .glass,
+  .glass-popover,
+  .glass-menu,
+  .glass-modal,
+  .glass-scrim,
+  .glass-control,
+  .glass-pill,
+  .tile-gain,
+  .tile-loss,
+  .btn-ghost,
+  .input-base {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* ── Accessibility: prefers-reduced-motion ───────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .login-orb,
+  .login-ambient-shine,
+  .login-mesh,
+  .animate-pulse,
+  .skeleton,
+  .dropdown-open,
+  .modal-enter,
+  .glass-tab-enter,
+  .glass-page-enter-right,
+  .glass-page-enter-left {
+    animation: none !important;
+  }
+  .btn-primary:hover,
+  .btn-primary:active,
+  .btn-ghost:hover,
+  .btn-ghost:active,
+  .btn-secondary:active,
+  .btn-danger:active,
+  .glass-control:active,
+  .glass-pill:active {
+    transform: none !important;
+  }
+  .theme-morph-fast,
+  .theme-table-morph,
+  .theme-table-morph :where(thead, tbody, tfoot, tr, th, td) {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
