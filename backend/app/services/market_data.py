@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import threading
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Iterable, Optional
 
@@ -14,6 +13,7 @@ from sqlalchemy.orm import Session
 from ..db import SessionLocal
 from ..models import OhlcvDaily, PriceCache
 from . import market_calendar
+from .background_refresh import BackgroundRefresh
 from .yfinance_client import to_yf_symbol
 
 logger = logging.getLogger(__name__)
@@ -206,6 +206,15 @@ def _upsert_downloaded(
     db.commit()
 
 
+def _refresh_prices(symbols: list[str], lookback_days: int, source: str) -> None:
+    with SessionLocal() as db:
+        get_daily_ohlcv(db, symbols, lookback_days=lookback_days, source=source, force_refresh=True)
+
+
+# weekends and holidays keep the newest price "old", so this is asked for on every screen load
+_price_refresh = BackgroundRefresh("ohlcv-refresh", _refresh_prices)
+
+
 def get_daily_ohlcv(
     db: Session,
     symbols: Iterable[str],
@@ -265,21 +274,7 @@ def get_daily_ohlcv(
         stale_only = [s for s in stale_symbols if s not in cold]
 
         if serve_stale and not force_refresh and stale_only:
-
-            def _bg_ohlcv() -> None:
-                try:
-                    with SessionLocal() as bg_db:
-                        get_daily_ohlcv(
-                            bg_db,
-                            stale_only,
-                            lookback_days=lookback_days,
-                            source=source,
-                            force_refresh=True,
-                        )
-                except Exception as exc:  # noqa: BLE001
-                    logger.warning("Background OHLCV refresh failed: %s", exc)
-
-            threading.Thread(target=_bg_ohlcv, daemon=True, name="ohlcv-refresh").start()
+            _price_refresh.add(stale_only, lookback_days, source)
 
         block_syms = cold if serve_stale and not force_refresh else stale_symbols
 

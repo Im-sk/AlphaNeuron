@@ -28,6 +28,9 @@ _db_url = settings.finalized_database_url()
 if _db_url.startswith("sqlite"):
     # SQLite needs this to be usable from the FastAPI thread pool + APScheduler jobs.
     _engine_kwargs["connect_args"] = {"check_same_thread": False}
+    if ":memory:" not in _db_url:
+        # one screen fires many requests at once; the default (5 + 10) ran out and screens came up empty
+        _engine_kwargs.update(pool_size=20, max_overflow=30)
 
 engine = create_engine(_db_url, **_engine_kwargs)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)

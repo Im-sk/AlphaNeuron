@@ -18,6 +18,7 @@ from ..config import settings
 from ..db import SessionLocal
 from ..models import FundamentalsSourceValue, Holding, StockFundamentals, WatchlistItem
 from ..schemas.common import FundamentalsRead
+from .background_refresh import BackgroundRefresh
 from .yfinance_client import to_yf_symbol
 from app.services.numeric import safe_float
 
@@ -773,6 +774,16 @@ def _reconcile(candidates: dict[str, list[FundamentalsSnapshot]]) -> dict[str, F
     return out
 
 
+def _refresh_old_fundamentals(symbols: list[str]) -> None:
+    with SessionLocal() as db:
+        get_fundamentals(db, symbols, force_refresh=True)
+        db.commit()
+
+
+# Company data is "old" after a day and downloads one stock at a time: screens must not wait for that.
+_fundamentals_refresh = BackgroundRefresh("fundamentals-refresh", _refresh_old_fundamentals)
+
+
 def get_fundamentals(
     db: Session,
     symbols: Iterable[str],
@@ -797,6 +808,13 @@ def get_fundamentals(
             result[symbol] = _snapshot_from_row(row)
         else:
             stale.append(symbol)
+
+    if not force_refresh:
+        # Saved but old: answer with what is saved and update it behind. Only stocks with nothing saved wait.
+        old = [s for s in stale if s in rows]
+        result.update({s: _snapshot_from_row(rows[s]) for s in old})
+        _fundamentals_refresh.add(old)
+        stale = [s for s in stale if s not in rows]
 
     if stale:
         candidates: dict[str, list[FundamentalsSnapshot]] = {s: [] for s in stale}
