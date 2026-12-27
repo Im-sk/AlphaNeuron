@@ -15,7 +15,9 @@ from typing import Optional
 
 import httpx
 
+from ..config import settings
 from ..schemas.common import SymbolSearchResult
+from .background_refresh import BackgroundRefresh
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +43,7 @@ _NOISE_TOKENS = frozenset(
 _equity_rows: list[tuple[str, str]] | None = None
 _equity_loaded_at: datetime | None = None
 _EQUITY_CACHE_TTL_SEC = 24 * 3600
+_EQUITY_FILE = settings.data_dir / "nse_equity_master.csv"
 
 _BROWSER_HEADERS = {
     "User-Agent": "Mozilla/5.0 (AlphaNeuron symbol search)",
@@ -49,49 +52,55 @@ _BROWSER_HEADERS = {
 }
 
 
-def _load_nse_equity_master() -> list[tuple[str, str]]:
-    """Download NSE EQUITY_L.csv; return [(SYMBOL, company_name), ...]."""
-    global _equity_rows, _equity_loaded_at
-    now = datetime.now(timezone.utc)
-    if (
-        _equity_rows is not None
-        and _equity_loaded_at is not None
-        and (now - _equity_loaded_at).total_seconds() < _EQUITY_CACHE_TTL_SEC
-    ):
-        return _equity_rows
+def _parse_equity_csv(text: str) -> list[tuple[str, str]]:
+    """EQUITY_L: comma-separated, symbol then company name."""
+    reader = csv.reader(io.StringIO(text))
+    header = next(reader, None)
+    if not header or (header[0] or "").strip() != "SYMBOL":
+        logger.warning("NSE EQUITY_L.csv unexpected header: %r", (header or [])[:3])
+        return []
+    rows = [((p[0] or "").strip().upper(), (p[1] or "").strip()) for p in reader if len(p) > 1]
+    return [(sym, name) for sym, name in rows if sym and sym != "SYMBOL"]
 
-    rows: list[tuple[str, str]] = []
+
+def _download_equity_master(_keys: list[str] | None = None) -> None:
+    global _equity_rows, _equity_loaded_at
     try:
         with httpx.Client(timeout=30.0, follow_redirects=True, headers=_BROWSER_HEADERS) as client:
             resp = client.get(NSE_EQUITY_L_URL)
             resp.raise_for_status()
-        text = resp.text
-        # EQUITY_L is comma-separated; company name column has no embedded commas in practice.
-        reader = csv.reader(io.StringIO(text))
-        header = next(reader, None)
-        if not header or (header[0] or "").strip() != "SYMBOL":
-            logger.warning("NSE EQUITY_L.csv unexpected header: %r", (header or [])[:3])
-        else:
-            sym_idx = 0
-            name_idx = 1
-            for parts in reader:
-                if len(parts) <= name_idx:
-                    continue
-                sym = (parts[sym_idx] or "").strip().upper()
-                name = (parts[name_idx] or "").strip()
-                if not sym or sym == "SYMBOL":
-                    continue
-                rows.append((sym, name))
+        rows = _parse_equity_csv(resp.text)
     except Exception as exc:  # noqa: BLE001
         logger.info("NSE equity master fetch failed: %s", exc)
-        if _equity_rows is not None:
-            return _equity_rows
-        return []
-
-    _equity_rows = rows
-    _equity_loaded_at = now
+        return
+    if not rows:
+        return  # keep the list we have
+    _equity_rows, _equity_loaded_at = rows, datetime.now(timezone.utc)
     logger.info("Loaded NSE equity master: %d rows", len(rows))
-    return rows
+    try:
+        _EQUITY_FILE.write_text(resp.text)
+    except OSError as exc:
+        logger.info("NSE equity master not saved: %s", exc)
+
+
+_equity_refresh = BackgroundRefresh("nse-list-refresh", _download_equity_master, wait_seconds=10 * 60)
+
+
+def _load_nse_equity_master() -> list[tuple[str, str]]:
+    """NSE's list as [(SYMBOL, company_name), ...]: the saved copy at once, a newer one fetched behind it.
+    Only the very first time, with nothing saved, does the caller wait for the download."""
+    global _equity_rows, _equity_loaded_at
+    if _equity_rows is None:
+        try:
+            _equity_rows = _parse_equity_csv(_EQUITY_FILE.read_text()) or None
+            _equity_loaded_at = datetime.fromtimestamp(_EQUITY_FILE.stat().st_mtime, timezone.utc)
+        except OSError:
+            pass
+    if _equity_rows is None:
+        _download_equity_master()
+    elif (datetime.now(timezone.utc) - _equity_loaded_at).total_seconds() >= _EQUITY_CACHE_TTL_SEC:
+        _equity_refresh.add(["nse"])
+    return _equity_rows or []
 
 
 def search_nse_equity_master(

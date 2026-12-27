@@ -145,7 +145,7 @@ def get_upcoming_results(
     Use watchlist_only=true to filter to symbols you track.
     """
     from ..services.results_calendar import get_upcoming_results as _get
-    return _get(db, watchlist_only=watchlist_only)
+    return _get(db, watchlist_only=watchlist_only, wait=False)
 
 
 @router.get("/results-calendar/status")

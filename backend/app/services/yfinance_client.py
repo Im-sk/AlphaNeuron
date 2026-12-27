@@ -31,6 +31,7 @@ from ..config import settings
 from ..db import SessionLocal
 from ..models import IndexCache, IndexHistoryCache, PriceCache
 from ..schemas.common import IndexHistory, IndexHistoryPoint, SymbolSearchResult, WatchlistMetric
+from .background_refresh import BackgroundRefresh
 from .symbol_search_supplement import search_nse_equity_master, search_screener
 from .nse_data import (
     get_bhavcopy_latest_close,
@@ -752,24 +753,18 @@ def get_quotes(db: Session, symbols: Iterable[str], force_refresh: bool = False,
     return result
 
 
+def _refresh_quotes(yahoo_symbols: list[str]) -> None:
+    with SessionLocal() as db:
+        get_quotes(db, yahoo_symbols, force_refresh=True)
+
+
+# short wait: during market hours a price should be asked for again soon
+_quote_refresh = BackgroundRefresh("price-quote-refresh", _refresh_quotes, wait_seconds=5 * 60, workers=3, batch=10)
+
+
 def refresh_quotes_background(yahoo_symbols: list[str]) -> None:
-    """Fetch fresh prices from Yahoo for the given symbols (in yahoo format) in a daemon thread.
-
-    Called by get_watchlist_metrics when prices exist in DB but are stale — the
-    HTTP response has already returned the stale data; this keeps the cache warm
-    for the next request.
-    """
-    if not yahoo_symbols:
-        return
-
-    def _run() -> None:
-        try:
-            with SessionLocal() as db:
-                get_quotes(db, yahoo_symbols, force_refresh=True)
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("Background price refresh failed: %s", exc)
-
-    threading.Thread(target=_run, daemon=True).start()
+    """Fetch fresh prices behind the screen (yahoo-format symbols); the saved prices were already returned."""
+    _quote_refresh.add(list(yahoo_symbols))
 
 
 def refresh_tracked_price_cache(
@@ -818,7 +813,22 @@ def refresh_tracked_price_cache(
     }
 
 
-def get_indices(db: Session, force_refresh: bool = False) -> list[IndexCache]:
+def _refresh_indices(_symbols: list[str]) -> None:
+    with SessionLocal() as db:
+        get_indices(db)
+
+
+def _refresh_index_history(_symbols: list[str], range_key: str) -> None:
+    with SessionLocal() as db:
+        get_indices_history(db, range_key)
+
+
+_index_refresh = BackgroundRefresh("index-refresh", _refresh_indices, wait_seconds=settings.index_cache_ttl_seconds)
+_index_history_refresh = BackgroundRefresh("index-history-refresh", _refresh_index_history, wait_seconds=5 * 60,
+                                           workers=2)
+
+
+def get_indices(db: Session, force_refresh: bool = False, *, wait: bool = True) -> list[IndexCache]:
     """Return the set of index tiles, refreshing cache if needed."""
     existing = {row.symbol: row for row in db.scalars(select(IndexCache)).all()}
 
@@ -829,6 +839,9 @@ def get_indices(db: Session, force_refresh: bool = False) -> list[IndexCache]:
             row.fetched_at, settings.index_cache_ttl_seconds
         ):
             to_fetch.append((sym, name))
+    if to_fetch and not (wait or force_refresh):
+        _index_refresh.add([sym for sym, _ in to_fetch])
+        to_fetch = []
 
     for sym, name in to_fetch:
         try:
@@ -860,6 +873,8 @@ def get_indices(db: Session, force_refresh: bool = False) -> list[IndexCache]:
 
             price_f = float(price) if price is not None else None
             prev_f = float(prev) if prev is not None else None
+            if price_f is None and sym in existing:
+                continue  # the download failed: what is saved stays
             change = (price_f - prev_f) if (price_f is not None and prev_f is not None) else None
             change_pct = (
                 (change / prev_f * 100.0) if (change is not None and prev_f) else None
@@ -919,7 +934,7 @@ def _fetch_history_points(symbol: str, period: str, interval: str) -> list[dict]
     return points
 
 
-def get_indices_history(db: Session, range_key: str) -> list[IndexHistory]:
+def get_indices_history(db: Session, range_key: str, *, wait: bool = True) -> list[IndexHistory]:
     """Return close-price history for each tracked index over the given range.
 
     Uses `index_history_cache` as a DB-backed cache with 6h TTL so range
@@ -939,30 +954,28 @@ def get_indices_history(db: Session, range_key: str) -> list[IndexHistory]:
 
     results: list[IndexHistory] = []
     any_writes = False
+    behind: list[str] = []
 
     for symbol, name in INDEX_DEFINITIONS:
         row = existing.get(symbol)
         fresh = row is not None and _cache_fresh(row.fetched_at, HIST_CACHE_TTL_SECONDS)
 
-        if fresh and row is not None:
-            try:
-                raw = json.loads(row.data_json)
-            except (TypeError, ValueError):
-                raw = []
-        else:
-            raw = _fetch_history_points(symbol, period, interval)
-            if row is None:
-                row = IndexHistoryCache(
-                    symbol=symbol,
-                    range_key=range_key,
-                    data_json=json.dumps(raw),
-                    fetched_at=datetime.now(timezone.utc),
-                )
-                db.add(row)
-            else:
+        try:
+            saved = json.loads(row.data_json) if row is not None else []
+        except (TypeError, ValueError):
+            saved = []
+        raw = saved
+        if not fresh and not wait:
+            behind.append(symbol)
+        elif not fresh:
+            raw = _fetch_history_points(symbol, period, interval) or saved  # a failed download keeps what is saved
+            if raw is not saved or row is None:
+                if row is None:
+                    row = IndexHistoryCache(symbol=symbol, range_key=range_key, data_json="[]")
+                    db.add(row)
                 row.data_json = json.dumps(raw)
                 row.fetched_at = datetime.now(timezone.utc)
-            any_writes = True
+                any_writes = True
 
         points = [
             IndexHistoryPoint(date=date.fromisoformat(p["date"]), close=p["close"])
@@ -989,6 +1002,8 @@ def get_indices_history(db: Session, range_key: str) -> list[IndexHistory]:
 
     if any_writes:
         db.commit()
+    if behind:
+        _index_history_refresh.add(behind, range_key)
     return results
 
 

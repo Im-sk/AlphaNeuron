@@ -67,6 +67,9 @@ backend/data/ohlcv_backfill_state.json
 backend/portfolio.db
 backend/data/portfolio.db
 backend/data/nse_holidays.json
+# saved copies of NSE's company list and results calendar (downloaded again when old)
+backend/data/nse_equity_master.csv
+backend/data/nse_event_calendar.json
 
 # Other agent's project copy (reference only, 2 GB, own DB + .env) — never commit
 ext_agent_work_done/

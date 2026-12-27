@@ -28,7 +28,7 @@ def indices(
     ),
     db: Session = Depends(get_db),
 ) -> list[IndexTile]:
-    rows = get_indices(db, force_refresh=refresh_prices)
+    rows = get_indices(db, force_refresh=refresh_prices, wait=False)
     return [
         IndexTile(
             symbol=r.symbol,
@@ -48,7 +48,7 @@ def indices_history(
     range: str = Query(default="3M", alias="range"),
     db: Session = Depends(get_db),
 ) -> list[IndexHistory]:
-    return get_indices_history(db, range)
+    return get_indices_history(db, range, wait=False)
 
 
 @router.get("/mmi", response_model=MmiRead)
@@ -84,7 +84,7 @@ def delivery_metric_symbol(
     db: Session = Depends(get_db),
 ) -> DeliveryMetricRead:
     try:
-        return get_delivery_metric_for_symbol(db, symbol, force_refresh=refresh)
+        return get_delivery_metric_for_symbol(db, symbol, force_refresh=refresh, wait=False)
     except ValueError as e:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(e)) from e
 

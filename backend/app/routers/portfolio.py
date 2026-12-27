@@ -238,4 +238,4 @@ def watchlist_delivery_data(
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST, "Too many symbols (max 200 per request)."
         )
-    return get_delivery_metrics(db, raw, force_refresh=refresh)
+    return get_delivery_metrics(db, raw, force_refresh=refresh, wait=False)

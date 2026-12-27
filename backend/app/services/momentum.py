@@ -101,6 +101,7 @@ from .shareholding import get_shareholding
 from .yfinance_client import get_quotes, to_yf_symbol
 from .symbols import plain_symbol
 from .price_math import ema_series, percentile_ranks, rsi_wilder
+from .background_refresh import BackgroundRefresh
 
 logger = logging.getLogger(__name__)
 IST = ZoneInfo("Asia/Kolkata")
@@ -1244,6 +1245,10 @@ def _recompute_symbols_background(symbols: list[str]) -> None:
         logger.warning("Background momentum recompute failed for %s: %s", symbols, exc)
 
 
+_momentum_refresh = BackgroundRefresh("momentum-refresh", _recompute_symbols_background, wait_seconds=5 * 60,
+                                      batch=10)
+
+
 # Rerating / score fields that StockUnifiedSnapshot materializes. Prefer these
 # when non-NULL; fall back to ReratingKpi / live compute for missing values.
 _UNIFIED_RERATING_FIELDS = (
@@ -1326,12 +1331,7 @@ def get_watchlist_metrics(
             if sync_now:
                 _recompute_symbols(db, sync_now)
             if bg_later:
-                t = threading.Thread(
-                    target=_recompute_symbols_background,
-                    args=(bg_later,),
-                    daemon=True,
-                )
-                t.start()
+                _momentum_refresh.add(bg_later)
 
     # Stale refresh — only when explicitly requested or called from scheduler
     if stale and (force_refresh or bg_refresh_stale):

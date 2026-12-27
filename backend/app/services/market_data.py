@@ -212,7 +212,7 @@ def _refresh_prices(symbols: list[str], lookback_days: int, source: str) -> None
 
 
 # weekends and holidays keep the newest price "old", so this is asked for on every screen load
-_price_refresh = BackgroundRefresh("ohlcv-refresh", _refresh_prices)
+_price_refresh = BackgroundRefresh("ohlcv-refresh", _refresh_prices, workers=4, batch=10)
 
 
 def get_daily_ohlcv(

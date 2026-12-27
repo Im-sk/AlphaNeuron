@@ -14,6 +14,7 @@ from ..config import settings
 from ..db import SessionLocal
 from ..models import DeliveryDailyMetric, DeliveryMetric
 from ..schemas.common import DeliveryMetricRead
+from .background_refresh import BackgroundRefresh
 from .momentum import get_watchlist_metrics
 
 logger = logging.getLogger(__name__)
@@ -288,11 +289,20 @@ def _upsert_rollups(db: Session, symbols: list[str]) -> None:
     db.commit()
 
 
+def _refresh_delivery(symbols: list[str]) -> None:
+    with SessionLocal() as db:
+        get_delivery_metrics(db, symbols)
+
+
+_delivery_refresh = BackgroundRefresh("delivery-refresh", _refresh_delivery)
+
+
 def get_delivery_metrics(
     db: Session,
     symbols: Iterable[str],
     *,
     force_refresh: bool = False,
+    wait: bool = True,
 ) -> list[DeliveryMetricRead]:
     cleaned = _clean_symbols(symbols)
     if not cleaned:
@@ -305,7 +315,9 @@ def get_delivery_metrics(
         ).all()
     }
     stale = [s for s in cleaned if force_refresh or s not in cached or not _fresh(cached[s].updated_at)]
-    if stale:
+    if stale and not (wait or force_refresh):
+        _delivery_refresh.add(stale)
+    elif stale:
         _cache_missing_daily_rows(db, stale)
         _upsert_rollups(db, stale)
 
@@ -339,9 +351,9 @@ def get_delivery_metrics(
 
 
 def get_delivery_metric_for_symbol(
-    db: Session, symbol: str, *, force_refresh: bool = False
+    db: Session, symbol: str, *, force_refresh: bool = False, wait: bool = True
 ) -> DeliveryMetricRead:
-    rows = get_delivery_metrics(db, [symbol], force_refresh=force_refresh)
+    rows = get_delivery_metrics(db, [symbol], force_refresh=force_refresh, wait=wait)
     if not rows:
         raise ValueError("No delivery data")
     return rows[0]

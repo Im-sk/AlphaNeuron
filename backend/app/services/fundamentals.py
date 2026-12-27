@@ -705,6 +705,8 @@ def _upsert(db: Session, snapshots: dict[str, FundamentalsSnapshot]) -> None:
         if row is None:
             row = StockFundamentals(symbol=symbol)
             db.add(row)
+        elif all(getattr(snap, field) is None for field in FUNDAMENTAL_FIELDS):
+            continue  # the download failed: what is saved stays
         for field in FUNDAMENTAL_FIELDS:
             setattr(row, field, getattr(snap, field))
         row.source = snap.source
@@ -781,7 +783,7 @@ def _refresh_old_fundamentals(symbols: list[str]) -> None:
 
 
 # Company data is "old" after a day and downloads one stock at a time: screens must not wait for that.
-_fundamentals_refresh = BackgroundRefresh("fundamentals-refresh", _refresh_old_fundamentals)
+_fundamentals_refresh = BackgroundRefresh("fundamentals-refresh", _refresh_old_fundamentals, workers=2, batch=5)
 
 
 def get_fundamentals(

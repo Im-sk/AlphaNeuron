@@ -74,6 +74,8 @@ DISPOSABLE|frontend/node_modules/|npm packages — rebuilt by npm install
 DISPOSABLE|frontend/dist/|Frontend build output — rebuilt by npm run build
 DISPOSABLE|frontend/*.tsbuildinfo|TypeScript incremental cache
 DISPOSABLE|**/__pycache__/|Python bytecode cache
+DISPOSABLE|backend/data/nse_equity_master.csv|Saved copy of NSE's company list (downloaded again)
+DISPOSABLE|backend/data/nse_event_calendar.json|Saved copy of NSE's results calendar (downloaded again)
 DISPOSABLE|backend/data/job_health.json|Scheduler job last-run record (rebuilt as jobs run)
 DISPOSABLE|backend/logs/|Rotating app log (5 MB x 3, auto-rotated) — safe to delete; recreated on start
 DISPOSABLE|backend/.pytest_cache/|Pytest cache

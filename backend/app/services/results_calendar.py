@@ -23,7 +23,9 @@ so one bad symbol or transient network error never aborts the whole batch.
 from __future__ import annotations
 
 import calendar as _calendar
+import json
 import logging
+import time
 import re
 from datetime import date, datetime, timedelta
 from typing import Optional
@@ -33,9 +35,11 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from ..db import SessionLocal
 from ..models import Holding, StockResultsCalendar, WatchlistItem
 from .symbols import plain_symbol
+from .background_refresh import BackgroundRefresh
 
 logger = logging.getLogger(__name__)
 
@@ -135,6 +139,31 @@ def _is_annual(bm_desc: str) -> bool:
 
 
 # ── NSE event calendar fetch ──────────────────────────────────────────────────
+
+_EVENTS_FILE = settings.data_dir / "nse_event_calendar.json"
+_EVENTS_MAX_AGE_SECONDS = 6 * 60 * 60
+
+
+def _saved_events() -> list[dict]:
+    """The last calendar NSE gave; asks for a newer one behind the screen when it is old or missing."""
+    try:
+        events = json.loads(_EVENTS_FILE.read_text())
+        age = time.time() - _EVENTS_FILE.stat().st_mtime
+    except (OSError, ValueError):
+        events, age = [], None
+    if age is None or age > _EVENTS_MAX_AGE_SECONDS:
+        _calendar_refresh.add(["nse"])
+    return events
+
+
+def _refresh_events(_keys: list[str]) -> None:
+    events = _fetch_nse_event_calendar()
+    if events:
+        _EVENTS_FILE.write_text(json.dumps(events))
+
+
+_calendar_refresh = BackgroundRefresh("results-calendar-refresh", _refresh_events, wait_seconds=10 * 60)
+
 
 def _fetch_nse_event_calendar() -> list[dict]:
     """Fetch NSE's board-meeting event calendar.
@@ -337,13 +366,13 @@ def sync_results_calendar(db: Session, *, lookback_days: int = _LOOKBACK_DAYS) -
     }
 
 
-def get_upcoming_results(db: Session, watchlist_only: bool = False) -> list[dict]:
+def get_upcoming_results(db: Session, watchlist_only: bool = False, *, wait: bool = True) -> list[dict]:
     """Return upcoming results schedule for the next 30 days.
 
     Never raises. Returns empty list on NSE fetch failure.
     """
     try:
-        events = _fetch_nse_event_calendar()
+        events = _fetch_nse_event_calendar() if wait else _saved_events()
     except Exception as exc:
         logger.warning("get_upcoming_results: fetch failed: %s", exc)
         return []
