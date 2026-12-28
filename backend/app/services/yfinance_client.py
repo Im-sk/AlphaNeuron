@@ -136,17 +136,17 @@ INDEX_DEFINITIONS: list[tuple[str, str]] = [
 @dataclass
 class QuoteInfo:
     symbol: str
-    price: Optional[float]
-    previous_close: Optional[float]
-    pe: Optional[float]
-    peg: Optional[float]
-    beta: Optional[float]
-    roe: Optional[float]
-    roce: Optional[float]
-    sector: Optional[str]
-    industry: Optional[str]
-    market_cap: Optional[float]
-    long_name: Optional[str]
+    price: Optional[float] = None
+    previous_close: Optional[float] = None
+    pe: Optional[float] = None
+    peg: Optional[float] = None
+    beta: Optional[float] = None
+    roe: Optional[float] = None
+    roce: Optional[float] = None
+    sector: Optional[str] = None
+    industry: Optional[str] = None
+    market_cap: Optional[float] = None
+    long_name: Optional[str] = None
 
 
 to_yf_symbol = yf_symbol
@@ -1008,7 +1008,7 @@ def get_indices_history(db: Session, range_key: str, *, wait: bool = True) -> li
 
 
 def _alt_exchange_symbol(yf_symbol: str) -> Optional[str]:
-    """Return the alternate-exchange Yahoo symbol (NSE↔BSE) for Indian equities."""
+    """Return the alternate-exchange Yahoo symbol (NSE↔️BSE) for Indian equities."""
     s = (yf_symbol or "").strip().upper()
     if s.endswith(".NS"):
         return s[:-3] + ".BO"
