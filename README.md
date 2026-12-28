@@ -1,45 +1,103 @@
-# AlphaNeuron
+<div align="center">
 
-A locally-run dashboard for analysing your Zerodha equity portfolio — combined across multiple accounts, with portfolio-level KPIs (weighted PE / PEG / Beta), sector allocation, Market Mood Index, major index tiles, and a performance chart over time.
+# 🧠 AlphaNeuron
 
-**Phase 1 (this repo):** Single Home dashboard, **local login** (default: user `admin`, password `admin@123` — override in `APP_AUTH_*` in `backend/.env`) and **required [Kite Connect](https://kite.trade/docs/connect/v3/)** for positions (`KITE_*` in `.env`, same **Redirect URL** in the [Kite app](https://developers.kite.trade)). New accounts can **launch Zerodha sign-in** right after you add a name, or you use the **Kite** button in the header for connect / re-login and **Sync from Kite**. See [Account & Kite flow (step by step)](#account--kite-flow-step-by-step) below.
-**Phase 2 (planned):** Detailed analysis page, allocation optimizer, cloud deploy (Postgres), optional paid Kite data tier, and **stronger persistence** (split broker credentials / sessions, encryption or secrets manager) when you leave pure local solo use — see [`PROJECT.md`](PROJECT.md) §Phase 2.
+### Your Zerodha portfolio. One intelligent, local-first dashboard.
 
-> **Run it:** `python3 start.py` (VS Code task **AlphaNeuron: Start app**) checks the machine, installs what is missing and starts the app. Needs Python and Node 20.19+. Details: [`SETUP.md`](SETUP.md) → Quick start.
+Track multiple Zerodha accounts, understand portfolio-level fundamentals, monitor market sentiment, and follow performance over time — all from a dashboard that runs on your own machine.
 
-> **New to the project?** Read [`PROJECT.md`](PROJECT.md) first — it's the master reference for vision, architecture, data model, API, design decisions, and the full setup-from-scratch guide. This README focuses on *running* the app.
+<p>
+  <img src="https://img.shields.io/badge/status-v1.0.0-2563eb?style=for-the-badge" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/deployment-local--first-0f766e?style=for-the-badge" alt="Local first">
+  <img src="https://img.shields.io/badge/backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/frontend-React-149eca?style=for-the-badge&logo=react&logoColor=white" alt="React">
+  <img src="https://img.shields.io/badge/database-SQLite-003b57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite">
+</p>
 
-## Features
+<p>
+  <a href="#-what-alpha-neuron-does">Overview</a> ·
+  <a href="#-features">Features</a> ·
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-documentation">Documentation</a> ·
+  <a href="#-roadmap">Roadmap</a>
+</p>
 
-- Multiple Zerodha accounts; add / delete / filter / combined view
-- [Kite Connect](https://kite.trade/docs/connect/v3/) to pull holdings and today’s trades (no file upload in the app)
-- Live prices + fundamentals via `yfinance` (free, no API key)
-- Portfolio-level KPIs: weighted PE, PEG, Beta
-- Sector allocation donut
-- Major index tiles: NIFTY 50, SENSEX, BANK NIFTY, NIFTY IT, NIFTY 100
-- Market Mood Index (scraped from Tickertape)
-- Portfolio performance chart with ranges: 1W / 1M / 3M / 6M / 1Y / 3Y / ALL
-- Daily portfolio snapshots via APScheduler (4:00 pm IST, Mon-Fri)
-- Manual snapshot trigger + full data refresh
+</div>
 
-## Architecture
+---
 
+## 👋 What AlphaNeuron does
+
+AlphaNeuron is a **locally-run portfolio dashboard** for analysing Zerodha equity portfolios. It brings multiple accounts into one view and combines portfolio-level metrics, sector allocation, market indicators, and historical performance.
+
+| Portfolio overview | Market context | Performance |
+|---|---|---|
+| Combined or account-wise holdings | Major Indian index tiles | Historical portfolio chart |
+| Weighted PE, PEG and Beta | Market Mood Index | Daily portfolio snapshots |
+| Sector allocation | Live prices and fundamentals | Multiple chart ranges |
+
+> **Local-first by design:** Phase 1 uses a local SQLite database and local login. Your portfolio database and environment configuration are intended to stay on your machine. Do not commit personal portfolio data, `.env` files, broker credentials, or access tokens.
+
+## ✨ Features
+
+- **Multiple Zerodha accounts** — add, delete, filter, and switch between individual or combined account views.
+- **Kite Connect integration** — sync holdings and today's trades through the [Kite Connect API](https://kite.trade/docs/connect/v3/).
+- **Live market data** — prices and fundamentals via `yfinance` (no API key required for this source).
+- **Portfolio-level KPIs** — weighted PE, PEG, and Beta.
+- **Sector allocation** — visual breakdown of portfolio exposure.
+- **Major market indices** — NIFTY 50, SENSEX, BANK NIFTY, NIFTY IT, and NIFTY 100.
+- **Market Mood Index** — sentiment indicator sourced from Tickertape.
+- **Performance history** — chart ranges for 1W, 1M, 3M, 6M, 1Y, 3Y, and ALL.
+- **Daily snapshots** — scheduled portfolio snapshots at 4:00 pm IST, Monday to Friday.
+- **Manual refresh controls** — trigger a snapshot and refresh portfolio data when needed.
+
+## 🧱 Architecture
+
+```mermaid
+flowchart LR
+    A[Zerodha] <-->|OAuth + REST| B[Kite Connect]
+    B <--> C[FastAPI backend]
+    D[yfinance] --> C
+    E[Tickertape] --> C
+    C <--> F[(SQLite)]
+    C <--> G[React frontend]
 ```
-Zerodha (Kite API)  ─OAuth & REST─>  FastAPI backend  ─(SQLite)─>  React frontend
-                                           │
-                                           ├─ yfinance (prices, fundamentals, indices)
-                                           └─ Tickertape (Market Mood Index scrape)
-```
 
-## Quick start (local)
+**Core stack**
+
+| Layer | Technology |
+|---|---|
+| Frontend | React, TypeScript, Vite |
+| Backend | Python, FastAPI |
+| Database | SQLite, SQLAlchemy |
+| Broker integration | Zerodha Kite Connect |
+| Market data | yfinance |
+| Market sentiment | Tickertape scraper |
+| Scheduled jobs | APScheduler |
+| Optional container runtime | Docker Compose |
+
+## 🚀 Quick start
 
 ### Prerequisites
 
 - Python 3.11+
-- Node.js 20+
-- (optional) Docker + Docker Compose
+- Node.js 20.19+
+- npm
+- Optional: Docker and Docker Compose
 
-### 1. Backend
+### Option A — Start the application
+
+From the project root:
+
+```bash
+python3 start.py
+```
+
+The startup script checks the machine, installs missing dependencies, and starts the application. In VS Code, you can also use the **AlphaNeuron: Start app** task.
+
+### Option B — Run backend and frontend separately
+
+**1. Start the backend**
 
 ```bash
 cd backend
@@ -49,11 +107,10 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-Backend is now at `http://localhost:8000` with docs at `http://localhost:8000/docs`.
+Backend: `http://localhost:8000`  
+API documentation: `http://localhost:8000/docs`
 
-### 2. Frontend
-
-In a separate terminal:
+**2. Start the frontend** in a separate terminal:
 
 ```bash
 cd frontend
@@ -61,144 +118,193 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. Vite proxies `/api/*` to the backend on port 8000.
+Frontend: `http://localhost:5173`
 
-### 3. First-time setup (short)
+Vite proxies `/api/*` requests to the backend on port `8000`.
 
-Set `KITE_API_KEY` / `KITE_API_SECRET` in `backend/.env` and register the same **Redirect URL** in your [Kite app](https://developers.kite.trade). Add an account under **Account:** → (optional) you are sent to Zerodha → return here → open **Kite** in the header → **Sync from Kite** to load positions. Use **Snapshot** to seed the performance chart over time. See [Account & Kite flow](#account--kite-flow-step-by-step) for the full path.
+### 🔐 First-time configuration
 
-### Account & Kite flow (step by step)
+1. Create/configure `backend/.env` using the project's environment configuration.
+2. Set `KITE_API_KEY` and `KITE_API_SECRET`.
+3. Register the same redirect URL in your [Kite developer app](https://developers.kite.trade) and in `KITE_REDIRECT_URL`.
+4. Start AlphaNeuron and create an account from the **Account** control.
+5. Connect or re-login through **Kite** in the header.
+6. Select **Sync from Kite** to load holdings and today's trades.
+7. Use **Snapshot** to seed the portfolio performance chart.
 
-This is what happens in the **top-right Account** control (`Account:` and the down-arrow).
+The local login defaults are intended for local development. Change the credentials in `backend/.env` before exposing the application beyond your own machine. Never commit `backend/.env`.
 
-#### Path A — New account, then link Zerodha (default when Kite is configured)
+## 🔗 Account & Kite flow
 
-1. Click **Account:** (or the current label) to open the **account switcher** panel.
-2. In **New account name**, type a label (e.g. `Primary` or a family account name). This is only a **label** in AlphaNeuron; it does not have to match your Zerodha id.
-3. (Default) The checkbox to open Zerodha right after add is **on** when Kite is configured. Uncheck to create the label only and use the **Kite** control later.
-4. Click **Add** (or **+** with “Add”).
+AlphaNeuron supports multiple account labels. Each label can be connected to a Zerodha account using Kite Connect.
 
-**What the app does**
+### Path A — Create an account and connect immediately
 
-5. The browser **creates** the new row in the database with that name.
-6. The app then **navigates** to Kite’s login: same as **Kite** → “Connect / re-login” in the header — the backend `GET /api/kite/login?account_id=…` redirects to Zerodha.
-7. You **log in to Zerodha** (2FA, etc.) and approve the app. Zerodha redirects to your registered **Redirect URL** (must match `KITE_REDIRECT_URL` in `backend/.env` — e.g. `http://127.0.0.1:8000/api/kite/callback`).
-8. The backend **exchanges** the one-time `request_token` for an `access_token` and stores it on **that** account, then **redirects** the browser to your app (`KITE_POST_LOGIN_URL`, e.g. `http://127.0.0.1:5173?kite=ok`). You may see a short “Kite session saved…” banner.
-9. Open **Kite** in the header → pick the same account → **Sync from Kite** to **pull** holdings and today’s trades. Your dashboard and holdings table update from Kite.
-10. Later, if the session expires (typically by next trading day morning), use **Kite** → **Connect / re-login** and sync again.
+1. Open the **Account** switcher in the top-right corner.
+2. Enter an account label, such as `Primary`. The label does not need to match your Zerodha user ID.
+3. Keep the option to open Zerodha after adding the account enabled.
+4. Select **Add**.
+5. AlphaNeuron creates the account record and redirects you to Zerodha.
+6. Sign in to Zerodha and complete its authentication steps.
+7. Zerodha redirects to the registered callback URL. The backend exchanges the one-time `request_token` for an `access_token` and stores the session for that account.
+8. Return to AlphaNeuron, open **Kite**, select the account, and choose **Sync from Kite**.
 
-#### Path B — New account, label only (connect later)
+Kite sessions typically need to be refreshed on a later trading day. Use **Kite → Connect / re-login** when the session expires.
+
+### Path B — Create the account label now, connect later
 
 1. Open the **Account** switcher.
-2. Type the **new account name**.
-3. **Uncheck** the option to open Zerodha immediately.
-4. Click **Add** — the account is created; there is **no** redirect. When ready, use **Kite** → **Connect / re-login** and **Sync from Kite** for that account.
+2. Enter the account name.
+3. Disable the option to open Zerodha immediately.
+4. Select **Add**.
+5. When ready, use **Kite → Connect / re-login**, then **Sync from Kite**.
 
-#### First run with **no** accounts (empty home)
+### First launch with no accounts
 
-The welcome card offers **Create 'Primary' & continue** (with the same Kite link checkbox if Kite is configured) or a plain create if it is not. The steps match Path A or B, with a fixed name `Primary`.
+The welcome card offers a way to create a `Primary` account. If Kite is configured, you can choose whether to continue directly to Zerodha sign-in or connect later.
 
-#### Ongoing: add another account later
+## 🐳 Run with Docker
 
-Use the same **Account** → **Add** flow. Each account can be linked via the redirect (Path A) or created as label-only (Path B) and connected later. **Kite** → **Connect** works for re-login and for accounts that are not yet linked.
-
-## Run with Docker
+From the project root:
 
 ```bash
 docker compose up --build
 ```
 
-- Frontend: `http://localhost:8080`
-- Backend: `http://localhost:8000`
-- SQLite DB persisted in `backend/data/portfolio.db`
+| Service | URL |
+|---|---|
+| Frontend | `http://localhost:8080` |
+| Backend | `http://localhost:8000` |
 
-## Project layout
+The SQLite database is persisted at `backend/data/portfolio.db`. Keep this personal database out of Git and protect it with appropriate local backups.
 
-```
+## 🗂️ Project structure
+
+```text
 project/
-  backend/
-    app/
-      main.py               # FastAPI entrypoint + lifespan
-      config.py             # Settings (env-driven)
-      db.py                 # SQLAlchemy engine + session
-      models.py             # ORM models
-      schemas/common.py     # Pydantic response models
-      routers/              # accounts, portfolio, market
-      services/
-        zerodha_csv.py      # Trading symbol normalisation (Kite)
-        yfinance_client.py  # quotes / fundamentals / indices + DB cache
-        mmi_scraper.py      # Tickertape MMI scraper
-        portfolio.py        # Summary aggregation (weighted KPIs, sectors)
-        performance.py      # Historical reconstruction (trades + snapshots)
-        snapshot_job.py     # APScheduler daily snapshot
-    requirements.txt
-    Dockerfile
-  frontend/
-    src/
-      pages/Home.tsx
-      components/           # KpiCard, IndexTile, MmiGauge, PerformanceChart,
-                            # SectorDonut, AccountSwitcher, KiteDialog, HoldingsTable
-      api/client.ts
-      lib/format.ts
-      types/api.ts
-    vite.config.ts
-    tailwind.config.js
-    Dockerfile
-  docker-compose.yml
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── db.py
+│   │   ├── models.py
+│   │   ├── schemas/
+│   │   ├── routers/
+│   │   └── services/
+│   │       ├── zerodha_csv.py
+│   │       ├── yfinance_client.py
+│   │       ├── mmi_scraper.py
+│   │       ├── portfolio.py
+│   │       ├── performance.py
+│   │       └── snapshot_job.py
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── pages/
+│   │   ├── components/
+│   │   ├── api/
+│   │   ├── lib/
+│   │   └── types/
+│   ├── vite.config.ts
+│   └── tailwind.config.js
+├── docker-compose.yml
+├── start.py
+├── SETUP.md
+└── README.md
 ```
 
-## Key endpoints (backend)
+## 🔌 Key API endpoints
 
-| Method | Path | Purpose |
+| Method | Endpoint | Description |
 |---|---|---|
-| GET  | `/api/health` | Liveness |
-| GET  | `/api/accounts` | List accounts (includes `kite_app_ready`) |
-| POST | `/api/accounts` | Create account (optional `kite_api_key` / `kite_api_secret` per account) |
-| PUT  | `/api/accounts/{id}/kite-app` | Set or change this account’s Kite app key+secret |
-| DELETE | `/api/accounts/{id}` | Delete account |
-| GET  | `/api/portfolio/summary?accounts=all` | KPIs + holdings detail |
-| GET  | `/api/portfolio/performance?accounts=all&range=3M` | Time series for chart |
-| POST | `/api/portfolio/snapshot` | Manually write today's snapshot |
-| GET  | `/api/indices` | Major index tiles |
-| GET  | `/api/mmi` | Tickertape Market Mood Index |
+| `GET` | `/api/health` | Health / liveness check |
+| `GET` | `/api/accounts` | List accounts, including Kite readiness |
+| `POST` | `/api/accounts` | Create an account |
+| `PUT` | `/api/accounts/{id}/kite-app` | Set or update an account's Kite app credentials |
+| `DELETE` | `/api/accounts/{id}` | Delete an account |
+| `GET` | `/api/portfolio/summary?accounts=all` | Portfolio KPIs and holdings |
+| `GET` | `/api/portfolio/performance?accounts=all&range=3M` | Portfolio performance time series |
+| `POST` | `/api/portfolio/snapshot` | Write a portfolio snapshot |
+| `GET` | `/api/indices` | Major index data |
+| `GET` | `/api/mmi` | Market Mood Index |
 
-## Configuration
+## ⚙️ Configuration
 
-Backend reads env vars (optionally from `backend/.env`):
+The backend reads environment variables, optionally from `backend/.env`.
 
-| Variable | Default | Notes |
+| Variable | Default | Description |
 |---|---|---|
-| `APP_NAME` | `AlphaNeuron` | Shown in API + optional branding |
-| `DATABASE_URL` | `sqlite:///backend/data/portfolio.db` | SQLAlchemy URL |
-| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated |
-| `PRICE_CACHE_TTL_SECONDS` | `900` | 15 min |
-| `INDEX_CACHE_TTL_SECONDS` | `300` | 5 min |
-| `MMI_CACHE_TTL_SECONDS` | `1800` | 30 min |
-| `SNAPSHOT_HOUR_IST` | `16` | 4 pm IST |
-| `SNAPSHOT_MINUTE_IST` | `0` | |
-| `KITE_API_KEY` | — | From [Kite app](https://developers.kite.trade); optional |
-| `KITE_API_SECRET` | — | Same; never commit |
-| `KITE_REDIRECT_URL` | `http://127.0.0.1:8000/api/kite/callback` | **Must** match the Redirect URL in the Kite developer console |
-| `KITE_POST_LOGIN_URL` | `http://127.0.0.1:5173` | After login, open this (your Vite URL in dev) |
+| `APP_NAME` | `AlphaNeuron` | Application name |
+| `DATABASE_URL` | `sqlite:///backend/data/portfolio.db` | SQLAlchemy database URL |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins |
+| `PRICE_CACHE_TTL_SECONDS` | `900` | Price cache lifetime (15 minutes) |
+| `INDEX_CACHE_TTL_SECONDS` | `300` | Index cache lifetime (5 minutes) |
+| `MMI_CACHE_TTL_SECONDS` | `1800` | MMI cache lifetime (30 minutes) |
+| `SNAPSHOT_HOUR_IST` | `16` | Snapshot hour (4 pm IST) |
+| `SNAPSHOT_MINUTE_IST` | `0` | Snapshot minute |
+| `KITE_API_KEY` | — | Kite developer app key |
+| `KITE_API_SECRET` | — | Kite developer app secret — keep private |
+| `KITE_REDIRECT_URL` | `http://127.0.0.1:8000/api/kite/callback` | Must match the Kite developer console |
+| `KITE_POST_LOGIN_URL` | `http://127.0.0.1:5173` | Frontend URL after Kite login |
 
-## Notes on data
+## 📊 Data handling notes
 
-- **Zerodha symbols** like `RELIANCE-EQ` are normalized to `RELIANCE` and mapped to Yahoo's `RELIANCE.NS`. BSE holdings use `.BO`.
-- **Unmatched symbols** (newly-listed or Yahoo-missing) are shown in a warning banner and excluded from totals / weighted KPIs.
-- **PEG**: used directly from yfinance when available, otherwise computed as `trailingPE / (earningsGrowth * 100)`.
-- **PE / PEG / Beta** are weighted by each holding's current market value.
-- **Performance chart**: prefers daily snapshots; gaps are filled by replaying stored trades (from Kite’s today’s sync and historical rows in `trades`) against historical daily closes from yfinance.
+- Zerodha symbols such as `RELIANCE-EQ` are normalized to `RELIANCE` and mapped to Yahoo Finance symbols such as `RELIANCE.NS`. BSE holdings use `.BO`.
+- Unmatched symbols (for example, newly listed stocks or symbols unavailable from Yahoo Finance) appear in a warning banner and are excluded from totals and weighted KPIs.
+- PEG is taken from yfinance when available; otherwise, it is calculated as `trailingPE / (earningsGrowth * 100)`.
+- PE, PEG, and Beta are weighted by each holding's current market value.
+- The performance chart prefers daily snapshots. Where snapshots are missing, it reconstructs history by replaying stored trades against historical daily closes from yfinance.
 
-## Phase 2 roadmap
+## 🧭 Roadmap
 
-- Detailed Analysis page: portfolio vs. NIFTY 50 returns, rolling alpha / beta, per-stock attribution.
-- "Better allocation" optimizer via `PyPortfolioOpt` (max Sharpe, min variance).
-- Deeper Kite use (e.g. scheduled auto-sync) once stable.
-- Cloud deploy (Fly.io / Railway + Vercel) and **Postgres** with proper migrations.
-- **Broker data layout**: optional split of Kite app credentials / sessions from `accounts`, encryption or secrets manager — deferred from Phase 1; see `PROJECT.md` Phase 2.
+Planned Phase 2 work:
 
-## Troubleshooting
+- [ ] Detailed analysis: portfolio vs. NIFTY 50 returns, rolling alpha/beta, and per-stock attribution.
+- [ ] Allocation optimizer using PyPortfolioOpt (maximum Sharpe and minimum variance).
+- [ ] Deeper Kite integration, including scheduled auto-sync once stable.
+- [ ] Cloud deployment options and PostgreSQL with proper migrations.
+- [ ] Stronger broker credential/session separation, encryption, or a secrets manager.
 
-- **yfinance returning None for Indian stocks**: occasional rate limits. Hit the **Refresh** button or wait ~15 min for the cache to bypass.
-- **MMI shows "—"**: Tickertape may have changed the page structure. Check `backend/app/services/mmi_scraper.py` `_extract_from_html`.
-- **Performance chart empty**: no stored trades and no snapshots yet. After **Sync from Kite**, use **Snapshot** to build the series; history grows over time.
+See [`PROJECT.md`](PROJECT.md) for the broader product vision, architecture, design decisions, and Phase 2 details.
+
+## 🛠️ Troubleshooting
+
+<details>
+<summary><strong>yfinance returns None for Indian stocks</strong></summary>
+
+Yahoo Finance can occasionally rate-limit requests. Use **Refresh** or wait for the configured cache period (default: 15 minutes) before retrying.
+
+</details>
+
+<details>
+<summary><strong>Market Mood Index displays “—”</strong></summary>
+
+Tickertape may have changed its page structure. Check `backend/app/services/mmi_scraper.py`, especially `_extract_from_html`.
+
+</details>
+
+<details>
+<summary><strong>Performance chart is empty</strong></summary>
+
+The chart needs stored trades and/or snapshots. After syncing from Kite, use **Snapshot** to create the first data point. The history builds as snapshots accumulate.
+
+</details>
+
+## 📚 Documentation
+
+- [`SETUP.md`](SETUP.md) — setup and installation details.
+- [`PROJECT.md`](PROJECT.md) — master project reference, architecture, data model, API, design decisions, and Phase 2.
+- [Kite Connect documentation](https://kite.trade/docs/connect/v3/) — broker integration reference.
+- [Kite developer console](https://developers.kite.trade) — app credentials and redirect URL configuration.
+
+---
+
+<div align="center">
+
+**AlphaNeuron v1.0.0**
+
+Built for a clearer view of your portfolio. 🧠
+
+<sub>Local-first portfolio analytics · FastAPI · React · SQLite</sub>
+
+</div>
